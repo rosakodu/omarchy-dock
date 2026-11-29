@@ -497,17 +497,24 @@ Item {
         return monitor ? root.screenForMonitorName(monitor.name) : null
     }
 
-    // True when the screen's active workspace shows a real fullscreen window
+    // True when the screen shows a real fullscreen window
     // (Hyprland fullscreen mode 2 or 3, such as a game). Maximized windows
     // (mode 1) don't count, so the dock can still be called up over them.
     function screenHasFullscreen(screen) {
         var monitor = screen ? Hyprland.monitorFor(screen) : null
-        var ws = monitor ? monitor.activeWorkspace : null
-        if (!ws) return false
+        if (!monitor) return false
+        // The active workspace, plus a special workspace (scratchpad,
+        // minimized) shown over it, which is what is actually on screen.
+        var ids = []
+        if (monitor.activeWorkspace) ids.push(monitor.activeWorkspace.id)
+        var mipc = monitor.lastIpcObject
+        var special = mipc && mipc.specialWorkspace ? mipc.specialWorkspace : null
+        if (special && special.id && String(special.name || "") !== "") ids.push(special.id)
+        if (ids.length === 0) return false
         var toplevels = Hyprland.toplevels && Hyprland.toplevels.values ? Hyprland.toplevels.values : []
         for (var i = 0; i < toplevels.length; i++) {
             var t = toplevels[i]
-            if (!t.workspace || t.workspace.id !== ws.id) continue
+            if (!t.workspace || ids.indexOf(t.workspace.id) < 0) continue
             var ipc = t.lastIpcObject
             if (ipc && ipc.fullscreen >= 2) return true
         }
