@@ -14,6 +14,8 @@
   "dock.overlayDesc": "Boven app-vensters zweven",
   "dock.badges": "Meldingsbadges",
   "dock.badgesDesc": "Ongelezen teller op app-pictogrammen",
+  "dock.hideOnFullscreen": "Verbergen bij volledig scherm",
+  "dock.hideOnFullscreenDesc": "Niet tonen boven apps en games op volledig scherm",
   "dock.widgets": "Dock-widgets",
   "dock.widgetsDesc": "App-menu en paneelwidgets integreren",
   "dock.configureWidgets": "Dock-widgets configureren",

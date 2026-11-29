@@ -14,6 +14,8 @@
   "dock.overlayDesc": "Float on top of application windows",
   "dock.badges": "Notification badges",
   "dock.badgesDesc": "Show unread counter on app icons",
+  "dock.hideOnFullscreen": "Hide over fullscreen",
+  "dock.hideOnFullscreenDesc": "Don't reveal over fullscreen apps and games",
   "dock.widgets": "Dock widgets",
   "dock.widgetsDesc": "Integrate app menu and bar widgets",
   "dock.configureWidgets": "Configure dock widgets",

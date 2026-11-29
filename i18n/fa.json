@@ -14,6 +14,8 @@
   "dock.overlayDesc": "شناور روی پنجره‌های برنامه‌ها",
   "dock.badges": "نشان‌های اعلان",
   "dock.badgesDesc": "شمارندهٔ خوانده‌نشده روی نماد برنامه‌ها",
+  "dock.hideOnFullscreen": "پنهان در حالت تمام‌صفحه",
+  "dock.hideOnFullscreenDesc": "روی برنامه‌ها و بازی‌های تمام‌صفحه نمایش داده نشود",
   "dock.widgets": "ابزارک‌های داک",
   "dock.widgetsDesc": "ادغام منوی برنامه و ابزارک‌های نوار",
   "dock.configureWidgets": "پیکربندی ابزارک‌های داک",
