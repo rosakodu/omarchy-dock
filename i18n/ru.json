@@ -14,6 +14,8 @@
   "dock.overlayDesc": "Поверх окон приложений",
   "dock.badges": "Бейджи уведомлений",
   "dock.badgesDesc": "Счетчик непрочитанных на иконках",
+  "dock.hideOnFullscreen": "Скрывать в полноэкранном режиме",
+  "dock.hideOnFullscreenDesc": "Не показывать поверх полноэкранных приложений и игр",
   "dock.widgets": "Виджеты дока",
   "dock.widgetsDesc": "Интеграция меню приложений и виджетов",
   "dock.configureWidgets": "Настроить виджеты дока",

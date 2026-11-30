@@ -14,6 +14,8 @@
   "dock.overlayDesc": "浮动在应用窗口上方",
   "dock.badges": "通知标记",
   "dock.badgesDesc": "在应用图标上显示未读计数",
+  "dock.hideOnFullscreen": "全屏时隐藏",
+  "dock.hideOnFullscreenDesc": "不在全屏应用和游戏上方显示",
   "dock.widgets": "程序坞小组件",
   "dock.widgetsDesc": "集成应用菜单和状态栏小组件",
   "dock.configureWidgets": "配置程序坞小组件",

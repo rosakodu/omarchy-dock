@@ -14,6 +14,8 @@
   "dock.overlayDesc": "الطفو فوق نوافذ التطبيقات",
   "dock.badges": "شارات الإشعارات",
   "dock.badgesDesc": "عداد غير المقروءة على أيقونات التطبيقات",
+  "dock.hideOnFullscreen": "الإخفاء في وضع ملء الشاشة",
+  "dock.hideOnFullscreenDesc": "عدم الإظهار فوق التطبيقات والألعاب بملء الشاشة",
   "dock.widgets": "عناصر واجهة Dock",
   "dock.widgetsDesc": "دمج قائمة التطبيقات وعناصر الشريط",
   "dock.configureWidgets": "تكوين عناصر واجهة Dock",

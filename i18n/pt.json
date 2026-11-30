@@ -14,6 +14,8 @@
   "dock.overlayDesc": "Flutuar sobre as janelas",
   "dock.badges": "Crachás de notificação",
   "dock.badgesDesc": "Contador de não lidas nos ícones",
+  "dock.hideOnFullscreen": "Ocultar em ecrã inteiro",
+  "dock.hideOnFullscreenDesc": "Não mostrar sobre apps e jogos em ecrã inteiro",
   "dock.widgets": "Widgets da doca",
   "dock.widgetsDesc": "Integrar menu de aplicações e widgets",
   "dock.configureWidgets": "Configurar widgets da doca",

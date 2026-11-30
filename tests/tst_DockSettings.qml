@@ -13,6 +13,10 @@ TestCase {
         compare(settings.suppressSystemDock, true)
         compare(DockSettings.normalize({ suppressSystemDock: false }).suppressSystemDock, false)
         compare(DockSettings.normalize({ suppressSystemDock: "false" }).suppressSystemDock, false)
+        compare(settings.hideOnFullscreen, false)
+        compare(DockSettings.normalize({ hideOnFullscreen: true }).hideOnFullscreen, true)
+        compare(DockSettings.normalize({ hideOnFullscreen: "true" }).hideOnFullscreen, true)
+        compare(DockSettings.normalize({ hideOnFullscreen: "nope" }).hideOnFullscreen, false)
     }
 
     function test_legacyAutohideMigration_data() {
