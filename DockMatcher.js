@@ -497,6 +497,9 @@ function getCandidates(rawIcon, icon, appId) {
             add("system-settings");
             add("preferences-desktop");
         }
+        if (clean === "org.omarchy.about") {
+            add("omarchy");
+        }
         if (clean.indexOf("about") !== -1 || clean.indexOf("info") !== -1) {
             add("help-about");
             add("help");
