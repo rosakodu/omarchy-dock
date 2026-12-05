@@ -14,6 +14,8 @@
   "dock.overlayDesc": "アプリウィンドウの上に浮かせて表示",
   "dock.badges": "通知バッジ",
   "dock.badgesDesc": "アプリアイコンに未読数を表示",
+  "dock.hideOnFullscreen": "全画面時は隠す",
+  "dock.hideOnFullscreenDesc": "全画面のアプリやゲームの上に表示しない",
   "dock.widgets": "ドックウィジェット",
   "dock.widgetsDesc": "アプリメニューとバーウィジェットを統合",
   "dock.configureWidgets": "ドックウィジェットの設定",

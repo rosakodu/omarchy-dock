@@ -21,6 +21,7 @@ BarWidget {
   property string visibleWorkspace: "all"
   property bool showFolderTitles: true
   property bool showBadges: true
+  property bool hideOnFullscreen: false
   property bool widgetsEnabled: true
   property bool suppressSystemDock: true
   readonly property bool settingsOpen: settingsWindow.open
@@ -89,6 +90,7 @@ BarWidget {
         if (s && s.showBadges !== undefined) {
           root.showBadges = (s.showBadges === true)
         }
+        root.hideOnFullscreen = DockSettings.normalizeHideOnFullscreen(s ? s.hideOnFullscreen : false)
         if (s && s.widgetsEnabled !== undefined) {
           root.widgetsEnabled = (s.widgetsEnabled === true)
         }
@@ -132,6 +134,7 @@ BarWidget {
     s.visibleWorkspace = root.visibleWorkspace
     s.showFolderTitles = root.showFolderTitles
     s.showBadges = root.showBadges
+    s.hideOnFullscreen = root.hideOnFullscreen
     s.widgetsEnabled = root.widgetsEnabled
     s.suppressSystemDock = root.suppressSystemDock
     s.appMenuPosition = root.appMenuPosition || s.appMenuPosition || "left"
@@ -261,6 +264,14 @@ BarWidget {
     saveSettings()
     if (root.bar && typeof root.bar.run === "function") {
       root.bar.run("omarchy-shell rosakodu.dock setShowFolderTitles " + (val ? "true" : "false"))
+    }
+  }
+
+  function setHideOnFullscreen(val) {
+    root.hideOnFullscreen = val
+    saveSettings()
+    if (root.bar && typeof root.bar.run === "function") {
+      root.bar.run("omarchy-shell rosakodu.dock setHideOnFullscreen " + (val ? "true" : "false"))
     }
   }
 
@@ -864,6 +875,84 @@ BarWidget {
             cursorShape: Qt.PointingHandCursor
             onClicked: {
               root.setShowBadges(!root.showBadges)
+            }
+          }
+        }
+
+        // Toggle Hide Over Fullscreen Row
+        Rectangle {
+          id: fullscreenRow
+          Layout.fillWidth: true
+          height: 42
+          radius: 8
+          color: toggleFullscreenMouse.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : "transparent"
+          Behavior on color { ColorAnimation { duration: 120 } }
+
+          RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 10
+            anchors.rightMargin: 10
+            spacing: 8
+
+            ColumnLayout {
+              Layout.fillWidth: true
+              Layout.alignment: Qt.AlignVCenter
+              spacing: 1
+
+              Text {
+                Layout.fillWidth: true
+                text: strings.t("dock.hideOnFullscreen")
+                textFormat: Text.PlainText
+                font.family: Style.font.family
+                font.pixelSize: 12
+                font.bold: true
+                color: Color.popups.text
+                elide: Text.ElideRight
+              }
+
+              Text {
+                Layout.fillWidth: true
+                text: strings.t("dock.hideOnFullscreenDesc")
+                textFormat: Text.PlainText
+                font.family: Style.font.family
+                font.pixelSize: 10
+                color: Color.muted
+                elide: Text.ElideRight
+              }
+            }
+
+            // Custom Smooth Toggle Switch
+            Rectangle {
+              id: switchFullscreenTrack
+              Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+              Layout.preferredWidth: 36
+              Layout.preferredHeight: 20
+              width: 36
+              height: 20
+              radius: 10
+              color: root.hideOnFullscreen ? Color.accent : Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.25)
+              Behavior on color { ColorAnimation { duration: 180 } }
+
+              Rectangle {
+                id: switchFullscreenThumb
+                width: 14
+                height: 14
+                radius: 7
+                anchors.verticalCenter: parent.verticalCenter
+                x: root.hideOnFullscreen ? (switchFullscreenTrack.width - width - 3) : 3
+                color: root.hideOnFullscreen ? Color.background : Color.popups.text
+                Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+              }
+            }
+          }
+
+          MouseArea {
+            id: toggleFullscreenMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+              root.setHideOnFullscreen(!root.hideOnFullscreen)
             }
           }
         }

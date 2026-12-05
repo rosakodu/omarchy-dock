@@ -149,6 +149,7 @@ Item {
         function setAutohideEdgeDepth(val: string): string { var n = parseInt(val, 10); if (!isNaN(n) && n >= 1 && n <= 64) { root.autohideEdgeDepth = n; root.saveSettings(); } return "ok" }
         function setShowFolderTitles(val: string): string { root.showFolderTitles = (val === "true" || val === "1"); root.saveSettings(); return "ok" }
         function setShowBadges(val: string): string { root.showBadges = (val === "true" || val === "1"); root.saveSettings(); return "ok" }
+        function setHideOnFullscreen(val: string): string { root.hideOnFullscreen = DockSettings.normalizeHideOnFullscreen(val); root.saveSettings(); return "ok" }
         function setOverlayMode(val: string): string { root.overlayMode = (val === "true" || val === "1"); root.saveSettings(); return "ok" }
         function setSuppressSystemDock(val: string): string { root.setSuppressSystemDock(val === "true" || val === "1"); return "ok" }
         function importOmarchyPins(): string { return root.importOmarchyPins() }
@@ -494,6 +495,8 @@ Item {
     readonly property int effectiveAutohideEdgeDepth: Math.max(4, Math.min(64, root.autohideEdgeDepth))
     property bool showFolderTitles: true
     property bool showBadges: true
+    // Keep an autohidden dock away while the screen shows a fullscreen window.
+    property bool hideOnFullscreen: false
     property bool glassmorphism: false
     property real blurOpacity: 0.68
     readonly property bool showAppMenu: root.widgetsEnabled && root.dockWidgets && (root.dockWidgets.indexOf("omarchy.apps") !== -1)
@@ -532,6 +535,34 @@ Item {
 
     function screenForMonitor(monitor) {
         return monitor ? root.screenForMonitorName(monitor.name) : null
+    }
+
+    // True when the screen shows a real fullscreen window
+    // (Hyprland fullscreen mode 2 or 3, such as a game). Maximized windows
+    // (mode 1) don't count, so the dock can still be called up over them.
+    function screenHasFullscreen(screen) {
+        var monitor = screen ? Hyprland.monitorFor(screen) : null
+        if (!monitor) return false
+        // The active workspace, plus a special workspace (scratchpad,
+        // minimized) shown over it, which is what is actually on screen.
+        var ids = []
+        if (monitor.activeWorkspace) ids.push(monitor.activeWorkspace.id)
+        var mipc = monitor.lastIpcObject
+        var special = mipc && mipc.specialWorkspace ? mipc.specialWorkspace : null
+        if (special && special.id && String(special.name || "") !== "") ids.push(special.id)
+        if (ids.length === 0) return false
+        var toplevels = Hyprland.toplevels && Hyprland.toplevels.values ? Hyprland.toplevels.values : []
+        for (var i = 0; i < toplevels.length; i++) {
+            var t = toplevels[i]
+            if (!t.workspace || ids.indexOf(t.workspace.id) < 0) continue
+            var ipc = t.lastIpcObject
+            if (ipc && ipc.fullscreen >= 2) return true
+        }
+        return false
+    }
+
+    function fullscreenHidesDock(screen) {
+        return root.hideOnFullscreen && root.autohide && root.screenHasFullscreen(screen)
     }
 
     function screenShowsDock(screen) {
@@ -1047,6 +1078,7 @@ Item {
                 if (s.showBadges !== undefined) {
                     root.showBadges = (s.showBadges === true)
                 }
+                root.hideOnFullscreen = DockSettings.normalizeHideOnFullscreen(s.hideOnFullscreen)
                 if (s.glassmorphism !== undefined) {
                     root.glassmorphism = (s.glassmorphism === true)
                 }
@@ -1111,6 +1143,7 @@ Item {
             autohideEdgeDepth: root.autohideEdgeDepth,
             showFolderTitles: root.showFolderTitles,
             showBadges: root.showBadges,
+            hideOnFullscreen: root.hideOnFullscreen,
             glassmorphism: root.glassmorphism,
             blurOpacity: root.blurOpacity,
             widgetsEnabled: root.widgetsEnabled,
@@ -2813,7 +2846,7 @@ Item {
                 property alias surface: dockSurface
                 property alias hoverHandler: dockHoverHandler
                 screen: modelData
-                visible: root.dockMapped && root.screenShowsDock(modelData)
+                visible: root.dockMapped && root.screenShowsDock(modelData) && !root.fullscreenHidesDock(modelData)
 
 
                 Binding { target: dockLayer.contentItem; property: "LayoutMirroring.enabled"; value: I18n.rightToLeft }
@@ -3617,6 +3650,7 @@ Item {
                          && (root.visibilityMode === "hover" || root.visibilityMode === "hybrid")
                          && root.shouldSlideOut
                          && root.screenShowsDock(modelData)
+                         && !root.fullscreenHidesDock(modelData)
 
                 WlrLayershell.namespace: "omarchy-dock-edge"
                 // The reveal trigger only exists while autohide is on, and it

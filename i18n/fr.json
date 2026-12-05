@@ -14,6 +14,8 @@
   "dock.overlayDesc": "Flotter au-dessus des fenêtres",
   "dock.badges": "Badges de notification",
   "dock.badgesDesc": "Compteur non lu sur les icônes d'applis",
+  "dock.hideOnFullscreen": "Masquer en plein écran",
+  "dock.hideOnFullscreenDesc": "Ne pas afficher au-dessus des applis et jeux en plein écran",
   "dock.widgets": "Widgets du dock",
   "dock.widgetsDesc": "Intégrer le menu d'applis et les widgets",
   "dock.configureWidgets": "Configurer les widgets du dock",

@@ -72,6 +72,7 @@ You can customize options directly via the `···` status bar widget or in `~/.
   "visibleWorkspace": "all",
   "showFolderTitles": true,
   "showBadges": true,
+  "hideOnFullscreen": false,
   "widgetsEnabled": true,
   "widgetPosition": "left",
   "dockWidgets": [

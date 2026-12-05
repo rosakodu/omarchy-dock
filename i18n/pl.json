@@ -14,6 +14,8 @@
   "dock.overlayDesc": "Unoś się nad oknami aplikacji",
   "dock.badges": "Plakietki powiadomień",
   "dock.badgesDesc": "Licznik nieprzeczytanych na ikonach",
+  "dock.hideOnFullscreen": "Ukryj w trybie pełnoekranowym",
+  "dock.hideOnFullscreenDesc": "Nie pokazuj nad aplikacjami i grami pełnoekranowymi",
   "dock.widgets": "Widżety doku",
   "dock.widgetsDesc": "Integracja menu aplikacji i widżetów",
   "dock.configureWidgets": "Konfiguruj widżety doku",
