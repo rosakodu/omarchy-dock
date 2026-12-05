@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../DockModel.js" as DockModel
 import ".."
@@ -180,8 +181,8 @@ PanelWindow {
         width: menuWindow.root.isVertical ? 36 : Math.max(36, (menuWindow.root.availableFolderIcons.length + 1) * 30 + 10)
         height: !menuWindow.root.isVertical ? 36 : Math.max(36, (menuWindow.root.availableFolderIcons.length + 1) * 30 + 10)
         color: menuWindow.root.isBarTransparent
-            ? Util.alpha(Color.popups.background, 0.45)
-            : Color.popups.background
+            ? Util.alpha(Commons.Color.popups.background, 0.45)
+            : Commons.Color.popups.background
         border.width: (Border.canUseNative(menuWindow.root.dockBorderSpec) && !menuWindow.root.isBarTransparent) ? Border.uniformWidth(menuWindow.root.dockBorderSpec) : 0
         border.color: (Border.canUseNative(menuWindow.root.dockBorderSpec) && !menuWindow.root.isBarTransparent) ? Border.color(menuWindow.root.dockBorderSpec) : "transparent"
         radius: Math.min(10, menuWindow.root.systemRounding)
@@ -264,8 +265,8 @@ PanelWindow {
                         fontFamily: Style.font.family
                         fontSize: 14
                         color: isCurrentIcon
-                            ? Color.accent
-                            : (iconChoiceBtnH.isFocused ? Color.accent : Color.popups.text)
+                            ? Commons.Color.accent
+                            : (iconChoiceBtnH.isFocused ? Commons.Color.accent : Commons.Color.popups.text)
 
                         scale: iconChoiceBtnH.isFocused ? 1.25 : 1.0
                         Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
@@ -275,9 +276,9 @@ PanelWindow {
                     Rectangle {
                         anchors.fill: parent
                         radius: 4
-                        color: isCurrentIcon ? Color.composed("accent", "accent-alpha", Color.accent, 0.22) : "transparent"
+                        color: isCurrentIcon ? Commons.Color.composed("accent", "accent-alpha", Commons.Color.accent, 0.22) : "transparent"
                         border.width: isCurrentIcon ? 1 : 0
-                        border.color: isCurrentIcon ? Color.accent : "transparent"
+                        border.color: isCurrentIcon ? Commons.Color.accent : "transparent"
                     }
 
                     MouseArea {
@@ -320,7 +321,7 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 1
                 height: 14
-                color: Color.composed("popups.border", "popups.border-alpha", Color.border, 0.35)
+                color: Commons.Color.composed("popups.border", "popups.border-alpha", Commons.Color.border, 0.35)
             }
 
             // 3. Minus Button: Extract app from folder OR Delete entire folder
@@ -339,7 +340,7 @@ PanelWindow {
                     text: "-"
                     fontFamily: Style.font.family
                     fontSize: 16
-                    color: minusBtnH.isFocused ? Color.accent : Color.popups.text
+                    color: minusBtnH.isFocused ? Commons.Color.accent : Commons.Color.popups.text
 
                     scale: minusBtnH.isFocused ? 1.25 : 1.0
                     Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
@@ -412,8 +413,8 @@ PanelWindow {
                         fontFamily: Style.font.family
                         fontSize: 14
                         color: isCurrentIcon
-                            ? Color.accent
-                            : (iconChoiceBtnV.isFocused ? Color.accent : Color.popups.text)
+                            ? Commons.Color.accent
+                            : (iconChoiceBtnV.isFocused ? Commons.Color.accent : Commons.Color.popups.text)
 
                         scale: iconChoiceBtnV.isFocused ? 1.25 : 1.0
                         Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
@@ -423,9 +424,9 @@ PanelWindow {
                     Rectangle {
                         anchors.fill: parent
                         radius: 4
-                        color: isCurrentIcon ? Color.composed("accent", "accent-alpha", Color.accent, 0.22) : "transparent"
+                        color: isCurrentIcon ? Commons.Color.composed("accent", "accent-alpha", Commons.Color.accent, 0.22) : "transparent"
                         border.width: isCurrentIcon ? 1 : 0
-                        border.color: isCurrentIcon ? Color.accent : "transparent"
+                        border.color: isCurrentIcon ? Commons.Color.accent : "transparent"
                     }
 
                     MouseArea {
@@ -468,7 +469,7 @@ PanelWindow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 14
                 height: 1
-                color: Color.composed("popups.border", "popups.border-alpha", Color.border, 0.35)
+                color: Commons.Color.composed("popups.border", "popups.border-alpha", Commons.Color.border, 0.35)
             }
 
             // 3. Minus Button: Extract app from folder OR Delete entire folder at the bottom of the column
@@ -487,7 +488,7 @@ PanelWindow {
                     text: "-"
                     fontFamily: Style.font.family
                     fontSize: 16
-                    color: minusBtnV.isFocused ? Color.accent : Color.popups.text
+                    color: minusBtnV.isFocused ? Commons.Color.accent : Commons.Color.popups.text
 
                     scale: minusBtnV.isFocused ? 1.25 : 1.0
                     Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }

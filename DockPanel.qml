@@ -7,6 +7,7 @@ import Quickshell.Wayland
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "DockModel.js" as DockModel
 import "DockSettings.js" as DockSettings
@@ -1404,11 +1405,11 @@ Item {
         property string position: root.dockScreenPosition
         property var screen: (root.dockWindow && root.dockWindow.screen) ? root.dockWindow.screen : null
         property var shell: root.shell
-        property color foreground: Color.composed("bar.text", "bar.text-alpha", Color.foreground, 0.9)
-        property color barForeground: Color.composed("bar.text", "bar.text-alpha", Color.foreground, 0.9)
-        property color urgent: Color.urgent
-        property color muted: Color.muted
-        property color accent: Color.accent
+        property color foreground: Commons.Color.composed("bar.text", "bar.text-alpha", Commons.Color.foreground, 0.9)
+        property color barForeground: Commons.Color.composed("bar.text", "bar.text-alpha", Commons.Color.foreground, 0.9)
+        property color urgent: Commons.Color.urgent
+        property color muted: Commons.Color.muted
+        property color accent: Commons.Color.accent
         property bool foregroundAnimationEnabled: true
         property string fontFamily: Style.font.family
         property var activePopout: null
@@ -1712,14 +1713,14 @@ Item {
         }
         var raw = root.hyprlandActiveBorderRaw
         if (raw && raw.length > 0) {
-            var grad = root.parseHyprlandGradient(raw, Color.accent)
+            var grad = root.parseHyprlandGradient(raw, Commons.Color.accent)
             return {
                 color: grad.colors[0],
                 widths: { top: root.systemBorderSize, right: root.systemBorderSize, bottom: root.systemBorderSize, left: root.systemBorderSize },
                 gradient: grad
             }
         }
-        return Border.hyprlandActiveSpec(Color.accent, root.systemBorderSize)
+        return Border.hyprlandActiveSpec(Commons.Color.accent, root.systemBorderSize)
     }
 
     Process {
@@ -2100,7 +2101,8 @@ Item {
     }
 
     // Auto-dismiss open folders, folder icon editor, widget panels and edit mode when system notifications / OSD appear
-    readonly property var notifService: (root.shell && typeof root.shell.serviceFor === "function") ? root.shell.serviceFor("omarchy.notifications") : null
+    // Note: third-party plugins cannot look up restricted first-party services such as omarchy.notifications.
+    readonly property var notifService: null
     readonly property var notifPopupModel: (root.notifService && root.notifService.popupModel) ? root.notifService.popupModel : null
     readonly property int notifPopupCount: notifPopupModel ? notifPopupModel.count : 0
 
@@ -3021,8 +3023,8 @@ Item {
 
             color: {
                 if (root.barStyleState === "none") return "transparent"
-                if (root.barStyleState === "glassy") return Util.alpha(Color.bar.background, 0.35)
-                return Color.bar.background
+                if (root.barStyleState === "glassy") return Util.alpha(Commons.Color.bar.background, 0.35)
+                return Commons.Color.bar.background
             }
             border.width: {
                 if (root.barStyleState === "none") return 0
@@ -3132,7 +3134,7 @@ Item {
                                 font.family: Style.font.family
                                 font.pixelSize: 12
                                 font.weight: Font.Medium
-                                color: leftWidgetSlotMouse.containsMouse ? Color.accent : Color.composed("popups.text", "popups.text-alpha", Color.foreground, 0.95)
+                                color: leftWidgetSlotMouse.containsMouse ? Commons.Color.accent : Commons.Color.composed("popups.text", "popups.text-alpha", Commons.Color.foreground, 0.95)
                                 renderType: Text.CurveRendering
                                 font.hintingPreference: Font.PreferNoHinting
                                 Behavior on color { ColorAnimation { duration: 120 } }
@@ -3155,7 +3157,7 @@ Item {
                                         font.family: Style.font.family
                                         font.pixelSize: modelData.length > 3 ? 9 : 10
                                         font.weight: Font.Medium
-                                        color: leftWidgetSlotMouse.containsMouse ? Color.accent : Color.composed("popups.text", "popups.text-alpha", Color.foreground, 0.95)
+                                        color: leftWidgetSlotMouse.containsMouse ? Commons.Color.accent : Commons.Color.composed("popups.text", "popups.text-alpha", Commons.Color.foreground, 0.95)
                                         renderType: Text.CurveRendering
                                         font.hintingPreference: Font.PreferNoHinting
                                     }
@@ -3181,7 +3183,7 @@ Item {
                                 }
                                 fontFamily: (leftWidgetLoader.item && leftWidgetLoader.item.fontFamily) ? leftWidgetLoader.item.fontFamily : ((leftWidgetLoader.item && leftWidgetLoader.item.font && leftWidgetLoader.item.font.family) ? leftWidgetLoader.item.font.family : Style.font.family)
                                 fontSize: 22
-                                color: leftWidgetSlotMouse.containsMouse ? Color.accent : Color.composed("popups.text", "popups.text-alpha", Color.foreground, 0.95)
+                                color: leftWidgetSlotMouse.containsMouse ? Commons.Color.accent : Commons.Color.composed("popups.text", "popups.text-alpha", Commons.Color.foreground, 0.95)
                                 Behavior on color { ColorAnimation { duration: 120 } }
                             }
 
@@ -3293,7 +3295,7 @@ Item {
                         width: root.isVertical ? (root.slotSize - 18) : 1.5
                         height: root.isVertical ? 1.5 : (root.slotSize - 18)
                         radius: 0.75
-                        color: Color.composed("popups.border", "popups.border-alpha", Color.border, 0.45)
+                        color: Commons.Color.composed("popups.border", "popups.border-alpha", Commons.Color.border, 0.45)
                     }
                 }
 
@@ -3441,7 +3443,7 @@ Item {
                         width: root.isVertical ? (root.slotSize - 18) : 1.5
                         height: root.isVertical ? 1.5 : (root.slotSize - 18)
                         radius: 0.75
-                        color: Color.composed("popups.border", "popups.border-alpha", Color.border, 0.45)
+                        color: Commons.Color.composed("popups.border", "popups.border-alpha", Commons.Color.border, 0.45)
                     }
                 }
 
@@ -3480,7 +3482,7 @@ Item {
                                 font.family: Style.font.family
                                 font.pixelSize: 12
                                 font.weight: Font.Medium
-                                color: rightWidgetSlotMouse.containsMouse ? Color.accent : Color.composed("popups.text", "popups.text-alpha", Color.foreground, 0.95)
+                                color: rightWidgetSlotMouse.containsMouse ? Commons.Color.accent : Commons.Color.composed("popups.text", "popups.text-alpha", Commons.Color.foreground, 0.95)
                                 renderType: Text.CurveRendering
                                 font.hintingPreference: Font.PreferNoHinting
                                 Behavior on color { ColorAnimation { duration: 120 } }
@@ -3503,7 +3505,7 @@ Item {
                                         font.family: Style.font.family
                                         font.pixelSize: modelData.length > 3 ? 9 : 10
                                         font.weight: Font.Medium
-                                        color: rightWidgetSlotMouse.containsMouse ? Color.accent : Color.composed("popups.text", "popups.text-alpha", Color.foreground, 0.95)
+                                        color: rightWidgetSlotMouse.containsMouse ? Commons.Color.accent : Commons.Color.composed("popups.text", "popups.text-alpha", Commons.Color.foreground, 0.95)
                                         renderType: Text.CurveRendering
                                         font.hintingPreference: Font.PreferNoHinting
                                     }
@@ -3529,7 +3531,7 @@ Item {
                                 }
                                 fontFamily: (rightWidgetLoader.item && rightWidgetLoader.item.fontFamily) ? rightWidgetLoader.item.fontFamily : ((rightWidgetLoader.item && rightWidgetLoader.item.font && rightWidgetLoader.item.font.family) ? rightWidgetLoader.item.font.family : Style.font.family)
                                 fontSize: 22
-                                color: rightWidgetSlotMouse.containsMouse ? Color.accent : Color.composed("popups.text", "popups.text-alpha", Color.foreground, 0.95)
+                                color: rightWidgetSlotMouse.containsMouse ? Commons.Color.accent : Commons.Color.composed("popups.text", "popups.text-alpha", Commons.Color.foreground, 0.95)
                                 Behavior on color { ColorAnimation { duration: 120 } }
                             }
 

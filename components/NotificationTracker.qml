@@ -318,11 +318,9 @@ Item {
     }
 
     // -------------------------------------------------------------------------
-    // 5. Channel 1: Omarchy Notification Service Listener (D-Bus)
+    // 5. Channel 1: Omarchy Notification Service Listener (disabled for third-party plugin sandbox)
     // -------------------------------------------------------------------------
-    readonly property var notificationService: (shell && typeof shell.firstPartyServiceFor === "function")
-        ? shell.firstPartyServiceFor("omarchy.notifications")
-        : null
+    readonly property var notificationService: null
 
     readonly property var notifPopupModel: (notificationService && notificationService.popupModel) ? notificationService.popupModel : null
     readonly property int notifPopupCount: notifPopupModel ? notifPopupModel.count : 0
