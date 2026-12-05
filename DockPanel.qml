@@ -911,14 +911,6 @@ Item {
         root.keyboardTargetMonitorName = ""
     }
 
-    property var lastRemapScreen: null
-    onEffectiveDockScreenChanged: {
-        if (root.lastRemapScreen !== root.effectiveDockScreen) {
-            root.lastRemapScreen = root.effectiveDockScreen
-            remapTimer.restart()
-        }
-    }
-
     readonly property var widgetLayout: DockModel.getDockWidgetLayout(root.showAppMenu, root.appMenuPosition, root.widgetsEnabled, root.dockWidgets, root.widgetPosition)
     readonly property var leftWidgetsList: widgetLayout.leftWidgets || []
     readonly property var rightWidgetsList: widgetLayout.rightWidgets || []

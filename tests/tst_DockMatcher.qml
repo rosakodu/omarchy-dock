@@ -810,6 +810,33 @@ TestCase {
         compare(DockMatcher.toCanonical("Outlook (PWA)"), "outlook")
         compare(DockMatcher.toCanonical("Microsoft Teams"), "teams")
     }
+
+    function test_microsoftWebAppsDoNotCrossMatch() {
+        // Test Issue #67: Web apps sharing generic domain words ("microsoft", "office", "cloud", "live")
+        // must not cross-match each other's windows.
+        var outlookTop = { appId: "chrome-outlook.office.com__-Default", title: "Mail - Outlook" }
+        var teamsTop = { appId: "chrome-teams.cloud.microsoft__-Default", title: "Microsoft Teams" }
+
+        var outlookEntry = {
+            id: "chrome-outlook.office.com__-Default.desktop",
+            name: "Microsoft Outlook",
+            icon: "ms-outlook",
+            exec: "google-chrome --app=https://outlook.office.com"
+        }
+        var teamsEntry = {
+            id: "chrome-teams.cloud.microsoft__-Default.desktop",
+            name: "Microsoft Teams",
+            icon: "ms-teams",
+            exec: "google-chrome --app=https://teams.cloud.microsoft"
+        }
+        var entries = [outlookEntry, teamsEntry]
+
+        compare(DockMatcher.matchToplevel(outlookTop, "outlook", outlookEntry, entries), true)
+        compare(DockMatcher.matchToplevel(teamsTop, "teams", teamsEntry, entries), true)
+
+        compare(DockMatcher.matchToplevel(teamsTop, "outlook", outlookEntry, entries), false)
+        compare(DockMatcher.matchToplevel(outlookTop, "teams", teamsEntry, entries), false)
+    }
 }
 
 

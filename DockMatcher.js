@@ -1305,7 +1305,7 @@ function matchToplevel(toplevel, appId, entry, desktopEntries, cachedCliApp) {
         var domParts = chromeDom.split(".");
         for (var p = 0; p < domParts.length; p++) {
             var part = domParts[p];
-            if (part.length >= 3 && part !== "com" && part !== "org" && part !== "net" && part !== "web" && part !== "app" && part !== "google" && part !== "yandex" && part !== "apple") {
+            if (part.length >= 3 && part !== "com" && part !== "org" && part !== "net" && part !== "web" && part !== "app" && part !== "google" && part !== "yandex" && part !== "apple" && part !== "microsoft" && part !== "cloud" && part !== "office" && part !== "live") {
                 var eNameTokens = entry && entry.name ? String(entry.name).toLowerCase().split(/[\s\-_\.]+/) : [];
                 var eIdTokens = entry && entry.id ? stripDesktop(entry.id).toLowerCase().split(/[\s\-_\.]+/) : [];
                 var eIconTokens = entry && entry.icon ? String(entry.icon).toLowerCase().split(/[\s\-_\.]+/) : [];
