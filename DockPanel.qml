@@ -1664,7 +1664,14 @@ Item {
             toggled = (root.shell.togglePlugin(widgetId) === true)
         }
         if (!toggled) {
-            Util.execDetached("omarchy-shell shell toggle " + widgetId)
+            var cleanWidgetId = String(widgetId || "").trim()
+            if (/^[a-z0-9][a-z0-9._-]*$/i.test(cleanWidgetId) && cleanWidgetId.indexOf("..") === -1) {
+                if (typeof Util.execArgv === "function") {
+                    Util.execArgv(["omarchy-shell", "shell", "toggle", cleanWidgetId])
+                } else {
+                    Util.execDetached("omarchy-shell shell toggle " + Util.shellQuote(cleanWidgetId))
+                }
+            }
         }
     }
 
@@ -2542,8 +2549,15 @@ Item {
                         var normPending = pending.replace(/[^a-z0-9]/g, "")
                         if (winClass === pending || (normPending.length > 0 && (normClass.indexOf(normPending) !== -1 || normPending.indexOf(normClass) !== -1))) {
                             root.pendingFocusAppId = ""
-                            var cleanAddr = (addr.indexOf("0x") === 0) ? addr : ("0x" + addr)
-                            Util.execDetached("hyprctl dispatch focuswindow address:" + cleanAddr)
+                            var hexMatch = addr.match(/^(?:0x)?([0-9a-f]+)$/i)
+                            if (hexMatch) {
+                                var cleanAddr = "0x" + hexMatch[1]
+                                if (typeof Util.execArgv === "function") {
+                                    Util.execArgv(["hyprctl", "dispatch", "focuswindow", "address:" + cleanAddr])
+                                } else {
+                                    Util.execDetached("hyprctl dispatch focuswindow " + Util.shellQuote("address:" + cleanAddr))
+                                }
+                            }
                         }
                     }
                 }
@@ -2552,7 +2566,7 @@ Item {
     }
 
     Connections {
-        target: Color
+        target: Commons.Color
         function onAccentChanged() {
             if (shell && shell.appLibrary && typeof shell.appLibrary.refreshIcons === "function") {
                 shell.appLibrary.refreshIcons()
