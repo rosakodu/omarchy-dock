@@ -172,7 +172,7 @@ class Tier5TrayStyleAndBorderAdversarialTest(unittest.TestCase):
     def test_glassy_border_crispness_contract(self):
         """Verify user refinement: glassy mode has 0.35 background alpha but crisp border."""
         self.assertIn('root.barStyleState === "glassy"', self.dock_content)
-        self.assertIn("Util.alpha(Color.bar.background, 0.35)", self.dock_content)
+        self.assertIn("Util.alpha(Commons.Color.bar.background, 0.35)", self.dock_content)
 
         # Border color in glassy mode must NOT be alpha-muted
         border_color_match = re.search(r'border\.color:\s*\{(.*?)\}', self.dock_content, re.DOTALL)

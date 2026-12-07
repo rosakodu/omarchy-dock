@@ -75,5 +75,12 @@
   "folder.photos": "写真",
   "folder.notes": "メモとドキュメント",
   "folder.ai": "AIツール",
-  "folder.maps": "マップ"
+  "folder.maps": "マップ",
+  "widget.elsewhen": "Elsewhen",
+  "widget.system-update": "Omarchy update",
+  "widget.media": "Media",
+  "widget.camera": "Camera",
+  "widget.mv7plus": "Shure MV7+",
+  "widget.tray": "System tray",
+  "widget.menu": "Omarchy menu"
 }

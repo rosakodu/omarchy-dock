@@ -75,5 +75,12 @@
   "folder.photos": "사진",
   "folder.notes": "메모 및 문서",
   "folder.ai": "AI 도구",
-  "folder.maps": "지도"
+  "folder.maps": "지도",
+  "widget.elsewhen": "Elsewhen",
+  "widget.system-update": "Omarchy update",
+  "widget.media": "Media",
+  "widget.camera": "Camera",
+  "widget.mv7plus": "Shure MV7+",
+  "widget.tray": "System tray",
+  "widget.menu": "Omarchy menu"
 }

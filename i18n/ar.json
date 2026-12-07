@@ -80,5 +80,12 @@
   "folder.photos": "الصور",
   "folder.notes": "الملاحظات والمستندات",
   "folder.ai": "أدوات الذكاء الاصطناعي",
-  "folder.maps": "الخرائط"
+  "folder.maps": "الخرائط",
+  "widget.elsewhen": "Elsewhen",
+  "widget.system-update": "Omarchy update",
+  "widget.media": "Media",
+  "widget.camera": "Camera",
+  "widget.mv7plus": "Shure MV7+",
+  "widget.tray": "System tray",
+  "widget.menu": "Omarchy menu"
 }

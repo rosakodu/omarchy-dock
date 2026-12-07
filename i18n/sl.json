@@ -78,5 +78,12 @@
   "folder.photos": "Photos",
   "folder.notes": "Notes & Docs",
   "folder.ai": "AI Tools",
-  "folder.maps": "Maps"
+  "folder.maps": "Maps",
+  "widget.elsewhen": "Elsewhen",
+  "widget.system-update": "Omarchy update",
+  "widget.media": "Media",
+  "widget.camera": "Camera",
+  "widget.mv7plus": "Shure MV7+",
+  "widget.tray": "System tray",
+  "widget.menu": "Omarchy menu"
 }

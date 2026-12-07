@@ -76,5 +76,12 @@
   "folder.photos": "Fotoğraflar",
   "folder.notes": "Notlar ve Belgeler",
   "folder.ai": "YZ Araçları",
-  "folder.maps": "Haritalar"
+  "folder.maps": "Haritalar",
+  "widget.elsewhen": "Elsewhen",
+  "widget.system-update": "Omarchy update",
+  "widget.media": "Media",
+  "widget.camera": "Camera",
+  "widget.mv7plus": "Shure MV7+",
+  "widget.tray": "System tray",
+  "widget.menu": "Omarchy menu"
 }

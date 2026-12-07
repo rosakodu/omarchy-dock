@@ -1286,31 +1286,81 @@ Item {
         saveSettings()
     }
 
+    function getWidgetComponent(widgetId) {
+        if (!widgetId || widgetId === "omarchy.apps") return null
+        var _rev = root.widgetRegistryRevision
+        var reg = root.barWidgetRegistry
+        if (reg && reg.widgets && reg.widgets[widgetId] && reg.widgets[widgetId].component) {
+            return reg.widgets[widgetId].component
+        }
+        return null
+    }
+
     function getWidgetSource(widgetId) {
         if (!widgetId || widgetId === "omarchy.apps") return ""
-        var manifest = (root.shell && root.shell.pluginRegistry && root.shell.pluginRegistry.installedPlugins) ? root.shell.pluginRegistry.installedPlugins[widgetId] : null
-        if (manifest && root.shell && root.shell.pluginRegistry) {
-            var ep = root.shell.pluginRegistry.entryPointUrl(manifest, "barWidget")
-            if (ep && ep.length > 0) return ep
+        var manifest = (root.pluginRegistry && root.pluginRegistry.installedPlugins)
+            ? root.pluginRegistry.installedPlugins[widgetId]
+            : ((root.shell && root.shell.pluginRegistry && root.shell.pluginRegistry.installedPlugins)
+                ? root.shell.pluginRegistry.installedPlugins[widgetId]
+                : null)
+        if (manifest) {
+            var reg = root.pluginRegistry || (root.shell ? root.shell.pluginRegistry : null)
+            if (reg && typeof reg.entryPointUrl === "function") {
+                var ep = reg.entryPointUrl(manifest, "barWidget")
+                if (ep && ep.length > 0) return ep
+            }
+        }
+        var base = "file://" + (root.omarchyPath || "/usr/share/omarchy") + "/shell/plugins/"
+        var builtinPaths = {
+            "omarchy.agents": "agents/Panel.qml",
+            "omarchy.active-window": "bar/widgets/ActiveWindow.qml",
+            "omarchy.indicators": "bar/widgets/Indicators.qml",
+            "omarchy.keyboard-layout": "bar/widgets/KeyboardLayout.qml",
+            "omarchy.microphone": "bar/widgets/Microphone.qml",
+            "omarchy.spacer": "bar/widgets/Spacer.qml",
+            "omarchy.system-update": "bar/widgets/SystemUpdate.qml",
+            "omarchy.tray": "bar/widgets/Tray.qml",
+            "omarchy.workspaces": "bar/widgets/Workspaces.qml",
+            "omarchy.menu": "menu/BarWidget.qml",
+            "omarchy.audio": "panels/audio/Panel.qml",
+            "omarchy.bluetooth": "panels/bluetooth/Panel.qml",
+            "omarchy.camera": "panels/camera/Panel.qml",
+            "omarchy.clock": "panels/clock/BarWidget.qml",
+            "omarchy.dropbox": "panels/dropbox/Panel.qml",
+            "omarchy.elsewhen": "panels/elsewhen/Panel.qml",
+            "omarchy.monitor": "panels/monitor/Panel.qml",
+            "omarchy.mv7plus": "panels/mv7plus/Panel.qml",
+            "omarchy.network": "panels/network/Panel.qml",
+            "omarchy.power": "panels/power/Panel.qml",
+            "omarchy.tailscale": "panels/tailscale/Panel.qml",
+            "omarchy.weather": "panels/weather/BarWidget.qml",
+            "omarchy.media": "services/media/BarWidget.qml"
+        }
+        if (builtinPaths[widgetId]) {
+            return base + builtinPaths[widgetId]
+        }
+        // Overlay/panel-only Omarchy plugins (clipboard, emojis, reminders, speedtest, disk-speedtest, wifiqr)
+        // have no barWidget entry point and are toggled via handleWidgetSlotClick().
+        if (widgetId.indexOf("omarchy.") === 0) {
+            return ""
         }
         var parts = widgetId.split(".")
         var name = parts.length > 1 ? parts[1] : parts[0]
-        if (name === "audio" || name === "bluetooth" || name === "network" || name === "power" || name === "monitor" || name === "tailscale") {
-            return "file:///usr/share/omarchy/shell/plugins/panels/" + name + "/Panel.qml"
-        }
-        if (manifest && (!manifest.entryPoints || !manifest.entryPoints.barWidget)) {
-            return ""
-        }
-        return "file:///usr/share/omarchy/shell/plugins/panels/" + name + "/BarWidget.qml"
+        return base + "panels/" + name + "/BarWidget.qml"
     }
 
     function configureHostedWidget(item, widgetId, anchorItem) {
         if (!item) return
         if (root.loadedWidgetItems.indexOf(item) === -1) root.loadedWidgetItems.push(item)
+        var saved = root.widgetSavedPositions && root.widgetSavedPositions[widgetId]
+        var savedSettings = (saved && saved.entry && typeof saved.entry === "object") ? saved.entry : ({})
+        if ("fixedEdge" in item) item.fixedEdge = root.isVertical ? (root.barPosition === "right" ? "start" : "end") : "center"
+        if ("inTraySection" in item) item.inTraySection = false
         if ("bar" in item) item.bar = dockBarContext
         if ("shell" in item) item.shell = root.shell
         if ("widgetId" in item) item.widgetId = widgetId
         if ("moduleName" in item) item.moduleName = widgetId
+        if ("settings" in item) item.settings = savedSettings
 
         function applyToPanel(p) {
             if (!p) return
@@ -1407,18 +1457,28 @@ Item {
         property var shell: root.shell
         property color foreground: Commons.Color.composed("bar.text", "bar.text-alpha", Commons.Color.foreground, 0.9)
         property color barForeground: Commons.Color.composed("bar.text", "bar.text-alpha", Commons.Color.foreground, 0.9)
+        property color background: Commons.Color.bar.background
         property color urgent: Commons.Color.urgent
         property color muted: Commons.Color.muted
         property color accent: Commons.Color.accent
+        property bool transparent: root.barStyleState !== "opaque"
         property bool foregroundAnimationEnabled: true
         property string fontFamily: Style.font.family
         property var activePopout: null
+        property var clickTargets: []
+        property var layoutConfig: ({})
         function showTooltip(item, text) {}
         function hideTooltip(item) {}
+        function registerClickTarget(target) {}
+        function unregisterClickTarget(target) {}
         function requestPopout(key) { activePopout = key }
         function releasePopout(key) { if (activePopout === key) activePopout = null }
+        function notePopoutCard(card) {}
+        function popoutCardFor(owner) { return null }
         function isBarWidgetOpen(id) { return false }
         function switchPanelFrom(panel, dir) { return false }
+        function targetBelongsToWindow(target, window) { return false }
+        function moduleWidgets(id) { return [] }
         function run(cmd) { Util.execDetached(cmd) }
     }
 
@@ -1467,6 +1527,13 @@ Item {
             if (item && item.icon) return item.icon
             return "󰖐"
         }
+        if (widgetId === "omarchy.elsewhen") return "󰇧"
+        if (widgetId === "omarchy.camera") return "󰄀"
+        if (widgetId === "omarchy.mv7plus") {
+            if (item && item.micMuted !== undefined) return item.micMuted ? "" : ""
+            return "󰍬"
+        }
+        if (widgetId === "omarchy.menu") return "\ue900"
         if (widgetId === "omarchy.system-update") return "󰚰"
         if (widgetId === "omarchy.microphone") {
             if (item && item.muted !== undefined) return item.muted ? "󰍭" : "󰍬"
@@ -3177,11 +3244,11 @@ Item {
                                     var _sm = root.pipewireSourceMuted
                                     var _bp = root.upowerBatteryPercentage
                                     var _bs = root.upowerBatteryState
-                                    var it = leftWidgetLoader.item
+                                    var it = leftWidgetLoader.item || leftWidgetCompLoader.item
                                     var _ic = it ? (it.icon || it.displayText || it.playIcon || "") : ""
                                     return root.getWidgetIcon(modelData, it)
                                 }
-                                fontFamily: (leftWidgetLoader.item && leftWidgetLoader.item.fontFamily) ? leftWidgetLoader.item.fontFamily : ((leftWidgetLoader.item && leftWidgetLoader.item.font && leftWidgetLoader.item.font.family) ? leftWidgetLoader.item.font.family : Style.font.family)
+                                fontFamily: (modelData === "omarchy.menu") ? "omarchy" : ((leftWidgetLoader.item && leftWidgetLoader.item.fontFamily) ? leftWidgetLoader.item.fontFamily : ((leftWidgetLoader.item && leftWidgetLoader.item.font && leftWidgetLoader.item.font.family) ? leftWidgetLoader.item.font.family : Style.font.family))
                                 fontSize: 22
                                 color: leftWidgetSlotMouse.containsMouse ? Commons.Color.accent : Commons.Color.composed("popups.text", "popups.text-alpha", Commons.Color.foreground, 0.95)
                                 Behavior on color { ColorAnimation { duration: 120 } }
@@ -3203,6 +3270,18 @@ Item {
                                                 })
                                             }
                                         }
+                                    }
+                                }
+                            }
+                            Loader {
+                                id: leftWidgetCompLoader
+                                anchors.fill: parent
+                                opacity: 0.0
+                                active: leftWidgetLoader.source === "" && root.getWidgetComponent(modelData) !== null
+                                sourceComponent: active ? root.getWidgetComponent(modelData) : null
+                                onLoaded: {
+                                    if (item) {
+                                        root.configureHostedWidget(item, modelData, leftWidgetSlotRoot)
                                     }
                                 }
                             }
@@ -3229,7 +3308,7 @@ Item {
                                     }
                                     return
                                 }
-                                var target = leftWidgetLoader.item
+                                var target = leftWidgetLoader.item || leftWidgetCompLoader.item
                                 if (target) {
                                     root.configureHostedWidget(target, modelData, leftWidgetSlotRoot)
                                     if (mouse.button === Qt.RightButton) {
@@ -3525,11 +3604,11 @@ Item {
                                     var _sm = root.pipewireSourceMuted
                                     var _bp = root.upowerBatteryPercentage
                                     var _bs = root.upowerBatteryState
-                                    var it = rightWidgetLoader.item
+                                    var it = rightWidgetLoader.item || rightWidgetCompLoader.item
                                     var _ic = it ? (it.icon || it.displayText || it.playIcon || "") : ""
                                     return root.getWidgetIcon(modelData, it)
                                 }
-                                fontFamily: (rightWidgetLoader.item && rightWidgetLoader.item.fontFamily) ? rightWidgetLoader.item.fontFamily : ((rightWidgetLoader.item && rightWidgetLoader.item.font && rightWidgetLoader.item.font.family) ? rightWidgetLoader.item.font.family : Style.font.family)
+                                fontFamily: (modelData === "omarchy.menu") ? "omarchy" : ((rightWidgetLoader.item && rightWidgetLoader.item.fontFamily) ? rightWidgetLoader.item.fontFamily : ((rightWidgetLoader.item && rightWidgetLoader.item.font && rightWidgetLoader.item.font.family) ? rightWidgetLoader.item.font.family : Style.font.family))
                                 fontSize: 22
                                 color: rightWidgetSlotMouse.containsMouse ? Commons.Color.accent : Commons.Color.composed("popups.text", "popups.text-alpha", Commons.Color.foreground, 0.95)
                                 Behavior on color { ColorAnimation { duration: 120 } }
@@ -3551,6 +3630,18 @@ Item {
                                                 })
                                             }
                                         }
+                                    }
+                                }
+                            }
+                            Loader {
+                                id: rightWidgetCompLoader
+                                anchors.fill: parent
+                                opacity: 0.0
+                                active: rightWidgetLoader.source === "" && root.getWidgetComponent(modelData) !== null
+                                sourceComponent: active ? root.getWidgetComponent(modelData) : null
+                                onLoaded: {
+                                    if (item) {
+                                        root.configureHostedWidget(item, modelData, rightWidgetSlotRoot)
                                     }
                                 }
                             }
@@ -3577,7 +3668,7 @@ Item {
                                     }
                                     return
                                 }
-                                var target = rightWidgetLoader.item
+                                var target = rightWidgetLoader.item || rightWidgetCompLoader.item
                                 if (target) {
                                     root.configureHostedWidget(target, modelData, rightWidgetSlotRoot)
                                     if (mouse.button === Qt.RightButton) {
@@ -3731,6 +3822,7 @@ Item {
         root: root
         dockWindow: root.dockWindow
         shell: root.shell
+        barWidgetRegistry: root.barWidgetRegistry
     }
 
     // 5. Autohide Edge Trigger — thin invisible strip at screen edge, activates dock reveal

@@ -44,8 +44,8 @@ class DockPanelSourceInspectionTest(unittest.TestCase):
         self.assertIn('root.barStyleState === "none"', color_block)
         self.assertIn('"transparent"', color_block)
         self.assertIn('root.barStyleState === "glassy"', color_block)
-        self.assertIn("Util.alpha(Color.bar.background, 0.35)", color_block)
-        self.assertIn("Color.bar.background", color_block)
+        self.assertIn("Util.alpha(Commons.Color.bar.background, 0.35)", color_block)
+        self.assertIn("Commons.Color.bar.background", color_block)
 
     def test_dock_surface_border_bindings(self):
         """Verify dockSurface border width and border color for all 3 states."""

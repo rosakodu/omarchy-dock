@@ -16,6 +16,7 @@ PanelWindow {
     property var root: null
     property var dockWindow: null
     property var shell: null
+    property var barWidgetRegistry: null
     property bool opened: false
 
     Translations {
@@ -457,10 +458,15 @@ PanelWindow {
 
                     readonly property var standardWidgets: [
                         { id: "omarchy.clock", name: "Clock & Calendar", icon: "󰥔", defaultRegion: "center" },
-                        { id: "omarchy.weather", name: "Weather", icon: "󰖐", defaultRegion: "center" },
-                        { id: "omarchy.indicators", name: "Indicators", icon: "󰂚", defaultRegion: "center" },
+                        { id: "omarchy.weather", name: "Weather", icon: "󰖐", defaultRegion: "centerEnd" },
+                        { id: "omarchy.elsewhen", name: "Elsewhen", icon: "󰇧", defaultRegion: "centerEnd" },
+                        { id: "omarchy.system-update", name: "Omarchy update", icon: "󰚰", defaultRegion: "centerEnd" },
+                        { id: "omarchy.indicators", name: "Indicators", icon: "󰂚", defaultRegion: "centerBegin" },
                         { id: "omarchy.audio", name: "Volume & Audio", icon: "󰕾", defaultRegion: "right" },
                         { id: "omarchy.microphone", name: "Microphone", icon: "󰍬", defaultRegion: "right" },
+                        { id: "omarchy.media", name: "Media", icon: "󰐊", defaultRegion: "right" },
+                        { id: "omarchy.camera", name: "Camera", icon: "󰄀", defaultRegion: "right" },
+                        { id: "omarchy.mv7plus", name: "Shure MV7+", icon: "󰍬", defaultRegion: "right" },
                         { id: "omarchy.network", name: "Network & Wi-Fi", icon: "󰖩", defaultRegion: "right" },
                         { id: "omarchy.bluetooth", name: "Bluetooth", icon: "󰂯", defaultRegion: "right" },
                         { id: "omarchy.power", name: "Battery & Power", icon: "󰁹", defaultRegion: "right" },
@@ -468,26 +474,55 @@ PanelWindow {
                         { id: "omarchy.agents", name: "AI Agents", icon: "󰚩", defaultRegion: "right" },
                         { id: "omarchy.tailscale", name: "Tailscale VPN", icon: "󰖂", defaultRegion: "right" },
                         { id: "omarchy.keyboard-layout", name: "Keyboard layout", icon: "󰌌", defaultRegion: "right" },
+                        { id: "omarchy.tray", name: "System tray", icon: "󰇙", defaultRegion: "right" },
                         { id: "omarchy.clipboard", name: "Clipboard", icon: "󰅌", defaultRegion: "right" },
                         { id: "omarchy.emojis", name: "Emojis", icon: "󰞅", defaultRegion: "right" },
                         { id: "omarchy.reminders", name: "Reminders", icon: "󰔢", defaultRegion: "right" },
                         { id: "omarchy.dropbox", name: "Dropbox", icon: "󰇣", defaultRegion: "right" },
                         { id: "omarchy.speedtest", name: "Speed Test", icon: "󰓅", defaultRegion: "right" },
                         { id: "omarchy.disk-speedtest", name: "Disk speed test", icon: "󰋊", defaultRegion: "right" },
-                        { id: "omarchy.wifiqr", name: "Wi-Fi QR", icon: "󰒍", defaultRegion: "right" }
+                        { id: "omarchy.wifiqr", name: "Wi-Fi QR", icon: "󰒍", defaultRegion: "right" },
+                        { id: "omarchy.menu", name: "Omarchy menu", icon: "\ue900", fontFamily: "omarchy", defaultRegion: "left" }
                     ]
 
                     model: {
+                        var _rev = pickerWindow.barWidgetRegistry ? pickerWindow.barWidgetRegistry.revision : 0
                         var list = []
+                        var seen = {}
+                        var installedMap = (pickerWindow.shell && pickerWindow.shell.pluginRegistry && pickerWindow.shell.pluginRegistry.installedPlugins)
+                            ? pickerWindow.shell.pluginRegistry.installedPlugins
+                            : null
+                        var useInstalledFilter = installedMap && Object.keys(installedMap).length > 1
                         for (var i = 0; i < standardWidgets.length; i++) {
                             var w = standardWidgets[i]
-                            // Only show installed widgets
-                            var isInstalled = true
-                            if (pickerWindow.shell && pickerWindow.shell.pluginRegistry && pickerWindow.shell.pluginRegistry.installedPlugins) {
-                                isInstalled = (pickerWindow.shell.pluginRegistry.installedPlugins[w.id] !== undefined)
-                            }
-                            if (!isInstalled) continue
+                            if (useInstalledFilter && installedMap[w.id] === undefined) continue
+                            seen[w.id] = true
                             list.push(w)
+                        }
+                        // Also surface any newly added Omarchy first-party bar-widgets from barWidgetRegistry
+                        var reg = pickerWindow.barWidgetRegistry || (pickerWindow.root ? pickerWindow.root.barWidgetRegistry : null)
+                        if (reg && reg.widgets) {
+                            var excluded = {
+                                "omarchy.apps": true,
+                                "omarchy.workspaces": true,
+                                "omarchy.active-window": true,
+                                "omarchy.spacer": true,
+                                "omarchy.dock": true
+                            }
+                            var ids = Object.keys(reg.widgets).sort()
+                            for (var j = 0; j < ids.length; j++) {
+                                var wid = ids[j]
+                                if (seen[wid] || excluded[wid] || wid.indexOf("omarchy.") !== 0) continue
+                                var entry = reg.widgets[wid]
+                                var meta = (entry && entry.metadata) ? entry.metadata : {}
+                                seen[wid] = true
+                                list.push({
+                                    id: wid,
+                                    name: meta.displayName || wid,
+                                    icon: "󰒓",
+                                    defaultRegion: meta.defaultSection || "right"
+                                })
+                            }
                         }
                         return list
                     }

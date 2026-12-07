@@ -75,5 +75,12 @@
   "folder.photos": "照片",
   "folder.notes": "笔记与文档",
   "folder.ai": "AI 工具",
-  "folder.maps": "地图"
+  "folder.maps": "地图",
+  "widget.elsewhen": "Elsewhen",
+  "widget.system-update": "Omarchy update",
+  "widget.media": "Media",
+  "widget.camera": "Camera",
+  "widget.mv7plus": "Shure MV7+",
+  "widget.tray": "System tray",
+  "widget.menu": "Omarchy menu"
 }

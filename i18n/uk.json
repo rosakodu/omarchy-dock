@@ -78,5 +78,12 @@
   "folder.photos": "Фотографії",
   "folder.notes": "Нотатки й документи",
   "folder.ai": "ШІ інструменти",
-  "folder.maps": "Карти"
+  "folder.maps": "Карти",
+  "widget.elsewhen": "Elsewhen",
+  "widget.system-update": "Omarchy update",
+  "widget.media": "Media",
+  "widget.camera": "Camera",
+  "widget.mv7plus": "Shure MV7+",
+  "widget.tray": "System tray",
+  "widget.menu": "Omarchy menu"
 }
