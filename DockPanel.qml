@@ -676,6 +676,9 @@ Item {
     readonly property bool dockRevealed: root.dockAvailable && !root.shouldSlideOut
 
     property var loadedWidgetItems: []
+    property var configuredPanelObjects: []
+    property var hookedLoaderObjects: []
+    property var configuredIconObjects: []
 
     property string currentMinuteString: Qt.formatDateTime(new Date(), "dddd HH:mm")
     property string currentHourString: Qt.formatDateTime(new Date(), "HH")
@@ -1373,47 +1376,57 @@ Item {
             if ("anchorItem" in p) {
                 p.anchorItem = anchorItem || (root.dockWindow ? root.dockWindow.contentItem : null)
             }
-            if ("opened" in p && p.openedChanged) {
-                p.openedChanged.connect(function() {
-                    root.evaluateHoverState()
-                })
-            }
-            if ("open" in p && p.openChanged) {
-                p.openChanged.connect(function() {
-                    root.evaluateHoverState()
-                })
+            if (root.configuredPanelObjects.indexOf(p) === -1) {
+                root.configuredPanelObjects.push(p)
+                if ("opened" in p && p.openedChanged) {
+                    p.openedChanged.connect(function() {
+                        root.evaluateHoverState()
+                    })
+                }
+                if ("open" in p && p.openChanged) {
+                    p.openChanged.connect(function() {
+                        root.evaluateHoverState()
+                    })
+                }
             }
         }
 
-        function scan(obj) {
-            if (!obj) return
+        var scanned = []
+        function scan(obj, depth) {
+            if (!obj || depth > 5 || scanned.indexOf(obj) !== -1) return
+            scanned.push(obj)
             applyToPanel(obj)
             if (obj.panel) {
-                applyToPanel(obj.panel)
+                scan(obj.panel, depth + 1)
+            }
+            // Traverse child Loaders (including internal ids like `panelLoader` in Weather/Clock BarWidgets)
+            if ("source" in obj && "item" in obj && obj.loaded && typeof obj.loaded.connect === "function") {
+                if (root.hookedLoaderObjects.indexOf(obj) === -1) {
+                    root.hookedLoaderObjects.push(obj)
+                    obj.loaded.connect(function() {
+                        if (obj.item) scan(obj.item, depth + 1)
+                    })
+                }
+                if (obj.item) scan(obj.item, depth + 1)
             }
             if (obj.data) {
                 for (var i = 0; i < obj.data.length; i++) {
                     var d = obj.data[i]
-                    if (d) {
-                        applyToPanel(d)
-                        if (d.panel) applyToPanel(d.panel)
-                    }
+                    if (d) scan(d, depth + 1)
                 }
             }
             if (obj.children) {
                 for (var j = 0; j < obj.children.length; j++) {
                     var c = obj.children[j]
-                    if (c) {
-                        applyToPanel(c)
-                        if (c.panel) applyToPanel(c.panel)
-                    }
+                    if (c) scan(c, depth + 1)
                 }
             }
         }
 
-        scan(item)
+        scan(item, 0)
 
-        if (item) {
+        if (item && root.configuredIconObjects.indexOf(item) === -1) {
+            root.configuredIconObjects.push(item)
             if ("iconChanged" in item && item.iconChanged && typeof item.iconChanged.connect === "function") {
                 item.iconChanged.connect(function() { root.widgetIconRevision++ })
             }
@@ -1432,16 +1445,6 @@ Item {
             if ("mutedChanged" in item && item.mutedChanged && typeof item.mutedChanged.connect === "function") {
                 item.mutedChanged.connect(function() { root.widgetIconRevision++ })
             }
-        }
-
-        if (item.panelLoader) {
-            var handlePanelLoader = function() {
-                if (item.panelLoader && item.panelLoader.item) {
-                    scan(item.panelLoader.item)
-                }
-            }
-            handlePanelLoader()
-            item.panelLoader.loaded.connect(handlePanelLoader)
         }
     }
 
