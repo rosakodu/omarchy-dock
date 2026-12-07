@@ -2828,7 +2828,7 @@ Item {
     }
 
     function getOmarchyDefaultPinned() {
-        var hardcodedDefaults = ["org.gnome.Nautilus", "chromium", "foot", "omacalc", "omawrite", "X", "YouTube"]
+        var hardcodedDefaults = ["folio", "omarchy-browser", "omarchy-terminal", "omarchy-agent", "omacalc", "omawrite", "cliamp", "Game Vibes"]
         try {
             var sh = root.shell || null
             if (sh && sh.shellConfig && sh.shellConfig.dock && Array.isArray(sh.shellConfig.dock.pinned) && sh.shellConfig.dock.pinned.length > 0) {

@@ -144,7 +144,7 @@ class SystemDockSuppressionAdversarialTest(unittest.TestCase):
 class PinnedCascadeAndImportAdversarialTest(unittest.TestCase):
     """Stress tests for the 4-tier pinned cascade and importOmarchyPins()."""
 
-    HARDCODED = ["org.gnome.Nautilus", "chromium", "foot", "omacalc", "omawrite", "X", "YouTube"]
+    HARDCODED = ["folio", "omarchy-browser", "omarchy-terminal", "omarchy-agent", "omacalc", "omawrite", "cliamp", "Game Vibes"]
 
     def simulate_get_omarchy_default_pinned(self, shell=None, shell_config_file_text=""):
         """Exact logic of getOmarchyDefaultPinned() in DockPanel.qml."""

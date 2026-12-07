@@ -55,13 +55,14 @@ class DockSuppressionAndFallbackInspectionTest(unittest.TestCase):
         """Verify DockPanel implements getOmarchyDefaultPinned with cascade tiers."""
         self.assertIn("function getOmarchyDefaultPinned()", self.dock_content)
         self.assertIn("function importOmarchyPins()", self.dock_content)
-        self.assertIn('"org.gnome.Nautilus"', self.dock_content)
-        self.assertIn('"chromium"', self.dock_content)
-        self.assertIn('"foot"', self.dock_content)
+        self.assertIn('"folio"', self.dock_content)
+        self.assertIn('"omarchy-browser"', self.dock_content)
+        self.assertIn('"omarchy-terminal"', self.dock_content)
+        self.assertIn('"omarchy-agent"', self.dock_content)
         self.assertIn('"omacalc"', self.dock_content)
         self.assertIn('"omawrite"', self.dock_content)
-        self.assertIn('"X"', self.dock_content)
-        self.assertIn('"YouTube"', self.dock_content)
+        self.assertIn('"cliamp"', self.dock_content)
+        self.assertIn('"Game Vibes"', self.dock_content)
 
     def test_layout_mirroring_in_components(self):
         """Verify LayoutMirroring bindings across DockPanel, BarWidget, and popup components."""
@@ -188,7 +189,7 @@ class SystemDockSuppressionAdversarialSimulationTest(unittest.TestCase):
 class PinnedFallbackAdversarialSimulationTest(unittest.TestCase):
     """Stress-tests the pinned apps fallback cascade under corrupted or missing inputs."""
 
-    HARDCODED = ["org.gnome.Nautilus", "chromium", "foot", "omacalc", "omawrite", "X", "YouTube"]
+    HARDCODED = ["folio", "omarchy-browser", "omarchy-terminal", "omarchy-agent", "omacalc", "omawrite", "cliamp", "Game Vibes"]
 
     def resolve_pinned(self, user_pinned_raw, shell_cfg, shell_json_file_raw, defaults_cfg):
         """Replicates DockPanel.qml pinned resolution and cascade."""

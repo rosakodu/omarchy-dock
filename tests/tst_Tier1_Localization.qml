@@ -72,7 +72,7 @@ TestCase {
     }
 
     function test_omarchyPinnedFallback() {
-        var hardcoded = ["org.gnome.Nautilus", "chromium", "foot", "omacalc", "omawrite", "X", "YouTube"];
+        var hardcoded = ["folio", "omarchy-browser", "omarchy-terminal", "omarchy-agent", "omacalc", "omawrite", "cliamp", "Game Vibes"];
         function getPinned(txt, shellCfg, defaultsCfg) {
             if (txt && txt.trim().length > 0) {
                 try {
@@ -92,6 +92,6 @@ TestCase {
         compare(getPinned('["custom"]', null, null)[0], "custom");
         compare(getPinned("", { dock: { pinned: ["shell"] } }, null)[0], "shell");
         compare(getPinned("", { dock: { pinned: [] } }, { dock: { pinned: ["default"] } })[0], "default");
-        compare(getPinned("", null, null).length, 7);
+        compare(getPinned("", null, null).length, 8);
     }
 }

@@ -246,8 +246,8 @@ class Tier5SystemDockSuppressionAndPinnedFallbackTest(unittest.TestCase):
         self.assertIn("true", block)
 
     def test_pinned_cascade_defaults(self):
-        """Pinned apps cascade must include all 7 standard Omarchy default pins."""
-        expected_pins = ["org.gnome.Nautilus", "chromium", "foot", "omacalc", "omawrite", "X", "YouTube"]
+        """Pinned apps cascade must include all 8 standard Omarchy default pins."""
+        expected_pins = ["folio", "omarchy-browser", "omarchy-terminal", "omarchy-agent", "omacalc", "omawrite", "cliamp", "Game Vibes"]
         for pin in expected_pins:
             self.assertIn(pin, self.dock_content)
 
