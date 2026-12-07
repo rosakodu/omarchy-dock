@@ -474,7 +474,6 @@ PanelWindow {
                         { id: "omarchy.agents", name: "AI Agents", icon: "󰚩", defaultRegion: "right" },
                         { id: "omarchy.tailscale", name: "Tailscale VPN", icon: "󰖂", defaultRegion: "right" },
                         { id: "omarchy.keyboard-layout", name: "Keyboard layout", icon: "󰌌", defaultRegion: "right" },
-                        { id: "omarchy.tray", name: "System tray", icon: "󰇙", defaultRegion: "right" },
                         { id: "omarchy.clipboard", name: "Clipboard", icon: "󰅌", defaultRegion: "right" },
                         { id: "omarchy.emojis", name: "Emojis", icon: "󰞅", defaultRegion: "right" },
                         { id: "omarchy.reminders", name: "Reminders", icon: "󰔢", defaultRegion: "right" },
@@ -504,6 +503,7 @@ PanelWindow {
                         if (reg && reg.widgets) {
                             var excluded = {
                                 "omarchy.apps": true,
+                                "omarchy.tray": true,
                                 "omarchy.workspaces": true,
                                 "omarchy.active-window": true,
                                 "omarchy.spacer": true,
@@ -533,8 +533,8 @@ PanelWindow {
                         height: 38
                         radius: 7
 
-                        readonly property bool isInDock: (pickerWindow.root && pickerWindow.root.dockWidgets && pickerWindow.root.dockWidgets.indexOf(modelData.id) !== -1)
-                        readonly property bool isInBar: pickerWindow.shell && pickerWindow.shell.pluginRegistry && typeof pickerWindow.shell.pluginRegistry.inBar === "function" && pickerWindow.shell.pluginRegistry.inBar(modelData.id)
+                        readonly property bool isInDock: !!(pickerWindow.root && pickerWindow.root.dockWidgets && pickerWindow.root.dockWidgets.indexOf(modelData.id) !== -1)
+                        readonly property bool isInBar: !!(pickerWindow.shell && pickerWindow.shell.pluginRegistry && typeof pickerWindow.shell.pluginRegistry.inBar === "function" && pickerWindow.shell.pluginRegistry.inBar(modelData.id))
                         readonly property bool isHovered: itemMouse.containsMouse
 
                         color: isInDock ? Commons.Color.composed("menu.selectedBackground", "menu.selectedBackground-alpha", Commons.Color.accent, isHovered ? 0.18 : 0.10) : (isHovered ? Commons.Color.composed("menu.text", "menu.text-alpha", Commons.Color.foreground, 0.06) : "transparent")

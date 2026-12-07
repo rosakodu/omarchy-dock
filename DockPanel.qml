@@ -1623,6 +1623,17 @@ Item {
             }
             return
         }
+        if (widgetId === "omarchy.menu") {
+            if (mouse.button === Qt.RightButton) {
+                Util.execDetached("xdg-terminal-exec")
+            } else {
+                var menuToggled = (root.shell && typeof root.shell.toggle === "function" && root.shell.toggle("omarchy.menu", JSON.stringify({ menu: "root" })) === true)
+                if (!menuToggled) {
+                    Util.execDetached("omarchy-menu toggle root")
+                }
+            }
+            return
+        }
         if (widgetId === "omarchy.clock") {
             if (mouse.button === Qt.MiddleButton) {
                 Util.execDetached("omarchy-menu-timezone")
@@ -1631,23 +1642,28 @@ Item {
         }
         if (widgetId === "omarchy.microphone") {
             if (mouse.button === Qt.MiddleButton) {
-                if (root.shell && typeof root.shell.toggle === "function") {
-                    root.shell.toggle("omarchy.audio")
-                } else {
+                var micAudioToggled = (root.shell && typeof root.shell.toggle === "function" && root.shell.toggle("omarchy.audio") === true)
+                if (!micAudioToggled) {
                     Util.execDetached("omarchy-shell shell toggle omarchy.audio")
                 }
                 return
             }
         }
+        if (widgetId === "omarchy.media") {
+            Util.execDetached("playerctl play-pause")
+            return
+        }
         if (widgetId === "omarchy.system-update") {
             Util.execDetached("omarchy-launch-floating-terminal-with-presentation omarchy-update")
             return
         }
+        var toggled = false
         if (root.shell && typeof root.shell.toggle === "function") {
-            root.shell.toggle(widgetId)
+            toggled = (root.shell.toggle(widgetId) === true)
         } else if (root.shell && typeof root.shell.togglePlugin === "function") {
-            root.shell.togglePlugin(widgetId)
-        } else {
+            toggled = (root.shell.togglePlugin(widgetId) === true)
+        }
+        if (!toggled) {
             Util.execDetached("omarchy-shell shell toggle " + widgetId)
         }
     }
@@ -3303,12 +3319,8 @@ Item {
                                     }
                                     return
                                 }
-                                if (modelData === "omarchy.apps") {
-                                    if (mouse.button === Qt.RightButton) {
-                                        Util.execDetached("omarchy-menu toggle root")
-                                    } else {
-                                        root.toggleApps()
-                                    }
+                                if (modelData === "omarchy.apps" || modelData === "omarchy.menu") {
+                                    root.handleWidgetSlotClick(modelData, mouse)
                                     return
                                 }
                                 var target = leftWidgetLoader.item || leftWidgetCompLoader.item
@@ -3663,12 +3675,8 @@ Item {
                                     }
                                     return
                                 }
-                                if (modelData === "omarchy.apps") {
-                                    if (mouse.button === Qt.RightButton) {
-                                        Util.execDetached("omarchy-menu toggle root")
-                                    } else {
-                                        root.toggleApps()
-                                    }
+                                if (modelData === "omarchy.apps" || modelData === "omarchy.menu") {
+                                    root.handleWidgetSlotClick(modelData, mouse)
                                     return
                                 }
                                 var target = rightWidgetLoader.item || rightWidgetCompLoader.item
