@@ -1090,7 +1090,7 @@ BarWidget {
         Rectangle {
           id: suppressSystemDockRow
           Layout.fillWidth: true
-          height: 42
+          height: 36
           radius: 8
           color: toggleSuppressMouse.containsMouse ? Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : "transparent"
           Behavior on color { ColorAnimation { duration: 120 } }
@@ -1101,31 +1101,16 @@ BarWidget {
             anchors.rightMargin: 10
             spacing: 8
 
-            ColumnLayout {
+            Text {
               Layout.fillWidth: true
               Layout.alignment: Qt.AlignVCenter
-              spacing: 1
-
-              Text {
-                Layout.fillWidth: true
-                text: strings.t("dock.suppressSystemDock")
-                textFormat: Text.PlainText
-                font.family: Style.font.family
-                font.pixelSize: 12
-                font.bold: true
-                color: Commons.Color.popups.text
-                elide: Text.ElideRight
-              }
-
-              Text {
-                Layout.fillWidth: true
-                text: strings.t("dock.suppressSystemDockDesc")
-                textFormat: Text.PlainText
-                font.family: Style.font.family
-                font.pixelSize: 10
-                color: Commons.Color.muted
-                elide: Text.ElideRight
-              }
+              text: strings.t("dock.suppressSystemDock")
+              textFormat: Text.PlainText
+              font.family: Style.font.family
+              font.pixelSize: 12
+              font.bold: true
+              color: Commons.Color.popups.text
+              elide: Text.ElideRight
             }
 
             Rectangle {
