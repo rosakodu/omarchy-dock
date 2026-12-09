@@ -45,6 +45,26 @@ function normalizeSuppressSystemDock(value) {
     return true
 }
 
+var BORDER_ALWAYS = "always"
+var BORDER_HOVER = "hover"
+var BORDER_NONE = "none"
+
+// How the dock draws its Hyprland-matched border: always, only while the
+// pointer is over the dock, or never. Anything unrecognised keeps the
+// original always-on border.
+function normalizeBorderMode(value) {
+    var mode = String(value === undefined || value === null ? "" : value).trim().toLowerCase()
+    if (mode === BORDER_HOVER || mode === BORDER_NONE) return mode
+    return BORDER_ALWAYS
+}
+
+function borderVisible(borderMode, hovered) {
+    var mode = normalizeBorderMode(borderMode)
+    if (mode === BORDER_NONE) return false
+    if (mode === BORDER_HOVER) return hovered === true
+    return true
+}
+
 function normalizeHideOnFullscreen(value) {
     return value === true || value === "true" || value === 1 || value === "1"
 }
@@ -56,7 +76,8 @@ function normalize(raw) {
         overlayMode: normalizeOverlayMode(settings.overlayMode, settings.spaceMode),
         visibleWorkspace: normalizeVisibleWorkspace(settings.visibleWorkspace),
         suppressSystemDock: normalizeSuppressSystemDock(settings.suppressSystemDock),
-        hideOnFullscreen: normalizeHideOnFullscreen(settings.hideOnFullscreen)
+        hideOnFullscreen: normalizeHideOnFullscreen(settings.hideOnFullscreen),
+        borderMode: normalizeBorderMode(settings.borderMode)
     }
 }
 
