@@ -124,7 +124,7 @@ class Tier1LocalizationFeatureTest(unittest.TestCase):
 
     def test_omarchy_pinned_import_fallback(self):
         """Verify Omarchy pinned apps fallback logic."""
-        hardcoded = ["org.gnome.Nautilus", "chromium", "foot", "omacalc", "omawrite", "X", "YouTube"]
+        hardcoded = ["folio", "omarchy-browser", "omarchy-terminal", "omarchy-agent", "omacalc", "omawrite", "cliamp", "Game Vibes"]
         def resolve_pinned(user_pinned_txt, shell_cfg, defaults_cfg):
             if user_pinned_txt and user_pinned_txt.strip():
                 try:

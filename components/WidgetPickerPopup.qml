@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import ".."
 import "../DockModel.js" as DockModel
@@ -15,6 +16,7 @@ PanelWindow {
     property var root: null
     property var dockWindow: null
     property var shell: null
+    property var barWidgetRegistry: null
     property bool opened: false
 
     Translations {
@@ -48,7 +50,7 @@ PanelWindow {
     Rectangle {
         id: scrim
         anchors.fill: parent
-        color: Color.menu.scrim
+        color: Commons.Color.menu.scrim
         opacity: pickerWindow.opened ? 1.0 : 0.0
         Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
     }
@@ -68,8 +70,8 @@ PanelWindow {
         height: 540
         anchors.centerIn: parent
 
-        color: Color.menu.background
-        borderSpec: Border.surfaceSpec("menu", "border", Color.menu.border, Math.max(1, Style.space(2)))
+        color: Commons.Color.menu.background
+        borderSpec: Border.surfaceSpec("menu", "border", Commons.Color.menu.border, Math.max(1, Style.space(2)))
         radius: Style.cornerRadius >= 0 ? Style.cornerRadius : 14
         antialiasing: true
         smooth: true
@@ -104,7 +106,7 @@ PanelWindow {
                     font.family: Style.font.family
                     font.pixelSize: 14
                     font.bold: true
-                    color: Color.menu.text
+                    color: Commons.Color.menu.text
                     Layout.fillWidth: true
                 }
             }
@@ -113,7 +115,7 @@ PanelWindow {
             Rectangle {
                 Layout.fillWidth: true
                 height: 1
-                color: Color.composed("menu.border", "menu.border-alpha", Color.border, 0.25)
+                color: Commons.Color.composed("menu.border", "menu.border-alpha", Commons.Color.border, 0.25)
             }
 
             // 2. App Menu Section
@@ -126,7 +128,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     height: 34
                     radius: 7
-                    color: Color.composed("menu.text", "menu.text-alpha", Color.foreground, 0.05)
+                    color: Commons.Color.composed("menu.text", "menu.text-alpha", Commons.Color.foreground, 0.05)
 
                     RowLayout {
                         anchors.fill: parent
@@ -140,7 +142,7 @@ PanelWindow {
                             font.family: Style.font.family
                             font.pixelSize: 11
                             font.bold: true
-                            color: Color.menu.text
+                            color: Commons.Color.menu.text
                             Layout.fillWidth: true
                         }
 
@@ -153,7 +155,7 @@ PanelWindow {
                                 height: 26
                                 radius: 5
                                 readonly property bool isLeft: (!pickerWindow.root || pickerWindow.root.appMenuPosition !== "right")
-                                color: isLeft ? Color.accent : (posAppLeftMouse.containsMouse ? Color.composed("menu.text", "menu.text-alpha", Color.foreground, 0.12) : "transparent")
+                                color: isLeft ? Commons.Color.accent : (posAppLeftMouse.containsMouse ? Commons.Color.composed("menu.text", "menu.text-alpha", Commons.Color.foreground, 0.12) : "transparent")
                                 Behavior on color { ColorAnimation { duration: 120 } }
 
                                 Text {
@@ -163,7 +165,7 @@ PanelWindow {
                                     font.family: Style.font.family
                                     font.pixelSize: 11
                                     font.bold: true
-                                    color: parent.isLeft ? Color.background : Color.menu.text
+                                    color: parent.isLeft ? Commons.Color.background : Commons.Color.menu.text
                                 }
 
                                 MouseArea {
@@ -187,7 +189,7 @@ PanelWindow {
                                 height: 26
                                 radius: 5
                                 readonly property bool isRight: (pickerWindow.root && pickerWindow.root.appMenuPosition === "right")
-                                color: isRight ? Color.accent : (posAppRightMouse.containsMouse ? Color.composed("menu.text", "menu.text-alpha", Color.foreground, 0.12) : "transparent")
+                                color: isRight ? Commons.Color.accent : (posAppRightMouse.containsMouse ? Commons.Color.composed("menu.text", "menu.text-alpha", Commons.Color.foreground, 0.12) : "transparent")
                                 Behavior on color { ColorAnimation { duration: 120 } }
 
                                 Text {
@@ -197,7 +199,7 @@ PanelWindow {
                                     font.family: Style.font.family
                                     font.pixelSize: 11
                                     font.bold: true
-                                    color: parent.isRight ? Color.background : Color.menu.text
+                                    color: parent.isRight ? Commons.Color.background : Commons.Color.menu.text
                                 }
 
                                 MouseArea {
@@ -229,9 +231,9 @@ PanelWindow {
                     readonly property bool isInDock: (pickerWindow.root && pickerWindow.root.dockWidgets && pickerWindow.root.dockWidgets.indexOf("omarchy.apps") !== -1)
                     readonly property bool isHovered: appItemMouse.containsMouse
 
-                    color: isInDock ? Color.composed("menu.selectedBackground", "menu.selectedBackground-alpha", Color.accent, isHovered ? 0.18 : 0.10) : (isHovered ? Color.composed("menu.text", "menu.text-alpha", Color.foreground, 0.06) : "transparent")
+                    color: isInDock ? Commons.Color.composed("menu.selectedBackground", "menu.selectedBackground-alpha", Commons.Color.accent, isHovered ? 0.18 : 0.10) : (isHovered ? Commons.Color.composed("menu.text", "menu.text-alpha", Commons.Color.foreground, 0.06) : "transparent")
                     border.width: 1
-                    border.color: isInDock ? Color.composed("accent", "accent-alpha", Color.accent, 0.4) : (isHovered ? Color.composed("menu.border", "menu.border-alpha", Color.border, 0.2) : "transparent")
+                    border.color: isInDock ? Commons.Color.composed("accent", "accent-alpha", Commons.Color.accent, 0.4) : (isHovered ? Commons.Color.composed("menu.border", "menu.border-alpha", Commons.Color.border, 0.2) : "transparent")
                     Behavior on color { ColorAnimation { duration: 120 } }
                     Behavior on border.color { ColorAnimation { duration: 120 } }
 
@@ -247,7 +249,7 @@ PanelWindow {
                             Layout.preferredHeight: 26
                             Layout.alignment: Qt.AlignVCenter
                             radius: 5
-                            color: appMenuItemRow.isInDock ? Color.composed("accent", "accent-alpha", Color.accent, 0.2) : Color.composed("menu.text", "menu.text-alpha", Color.foreground, 0.08)
+                            color: appMenuItemRow.isInDock ? Commons.Color.composed("accent", "accent-alpha", Commons.Color.accent, 0.2) : Commons.Color.composed("menu.text", "menu.text-alpha", Commons.Color.foreground, 0.08)
 
                             DockGlyph {
                                 anchors.centerIn: parent
@@ -256,7 +258,7 @@ PanelWindow {
                                 text: "󰀻"
                                 fontFamily: Style.font.family
                                 fontSize: 14
-                                color: appMenuItemRow.isInDock ? Color.accent : Color.menu.text
+                                color: appMenuItemRow.isInDock ? Commons.Color.accent : Commons.Color.menu.text
                             }
                         }
 
@@ -272,7 +274,7 @@ PanelWindow {
                                 font.family: Style.font.family
                                 font.pixelSize: 12
                                 font.bold: true
-                                color: Color.menu.text
+                                color: Commons.Color.menu.text
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
@@ -280,7 +282,7 @@ PanelWindow {
                                 height: 16
                                 width: appBadgeText.implicitWidth + 8
                                 radius: 4
-                                color: appMenuItemRow.isInDock ? Color.composed("accent", "accent-alpha", Color.accent, 0.25) : Color.composed("menu.text", "menu.text-alpha", Color.foreground, 0.08)
+                                color: appMenuItemRow.isInDock ? Commons.Color.composed("accent", "accent-alpha", Commons.Color.accent, 0.25) : Commons.Color.composed("menu.text", "menu.text-alpha", Commons.Color.foreground, 0.08)
                                 anchors.verticalCenter: parent.verticalCenter
 
                                 Text {
@@ -291,7 +293,7 @@ PanelWindow {
                                     font.family: Style.font.family
                                     font.pixelSize: 9
                                     font.bold: true
-                                    color: appMenuItemRow.isInDock ? Color.accent : Color.muted
+                                    color: appMenuItemRow.isInDock ? Commons.Color.accent : Commons.Color.muted
                                 }
                             }
                         }
@@ -303,7 +305,7 @@ PanelWindow {
                             Layout.preferredHeight: 18
                             Layout.alignment: Qt.AlignVCenter
                             radius: 9
-                            color: appMenuItemRow.isInDock ? Color.accent : Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.25)
+                            color: appMenuItemRow.isInDock ? Commons.Color.accent : Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.25)
                             Behavior on color { ColorAnimation { duration: 180 } }
 
                             Rectangle {
@@ -313,7 +315,7 @@ PanelWindow {
                                 radius: 6
                                 anchors.verticalCenter: parent.verticalCenter
                                 x: appMenuItemRow.isInDock ? (appSwitchTrack.width - width - 3) : 3
-                                color: appMenuItemRow.isInDock ? Color.background : Color.popups.text
+                                color: appMenuItemRow.isInDock ? Commons.Color.background : Commons.Color.popups.text
                                 Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                             }
                         }
@@ -339,7 +341,7 @@ PanelWindow {
             Rectangle {
                 Layout.fillWidth: true
                 height: 1
-                color: Color.composed("menu.border", "menu.border-alpha", Color.border, 0.25)
+                color: Commons.Color.composed("menu.border", "menu.border-alpha", Commons.Color.border, 0.25)
             }
 
             // 3. Widgets Section
@@ -353,7 +355,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     height: 34
                     radius: 7
-                    color: Color.composed("menu.text", "menu.text-alpha", Color.foreground, 0.05)
+                    color: Commons.Color.composed("menu.text", "menu.text-alpha", Commons.Color.foreground, 0.05)
 
                     RowLayout {
                         anchors.fill: parent
@@ -367,7 +369,7 @@ PanelWindow {
                             font.family: Style.font.family
                             font.pixelSize: 11
                             font.bold: true
-                            color: Color.menu.text
+                            color: Commons.Color.menu.text
                             Layout.fillWidth: true
                         }
 
@@ -380,7 +382,7 @@ PanelWindow {
                                 height: 26
                                 radius: 5
                                 readonly property bool isLeft: (pickerWindow.root && pickerWindow.root.widgetPosition === "left")
-                                color: isLeft ? Color.accent : (posLeftMouse.containsMouse ? Color.composed("menu.text", "menu.text-alpha", Color.foreground, 0.12) : "transparent")
+                                color: isLeft ? Commons.Color.accent : (posLeftMouse.containsMouse ? Commons.Color.composed("menu.text", "menu.text-alpha", Commons.Color.foreground, 0.12) : "transparent")
                                 Behavior on color { ColorAnimation { duration: 120 } }
 
                                 Text {
@@ -390,7 +392,7 @@ PanelWindow {
                                     font.family: Style.font.family
                                     font.pixelSize: 11
                                     font.bold: true
-                                    color: parent.isLeft ? Color.background : Color.menu.text
+                                    color: parent.isLeft ? Commons.Color.background : Commons.Color.menu.text
                                 }
 
                                 MouseArea {
@@ -414,7 +416,7 @@ PanelWindow {
                                 height: 26
                                 radius: 5
                                 readonly property bool isRight: (!pickerWindow.root || pickerWindow.root.widgetPosition !== "left")
-                                color: isRight ? Color.accent : (posRightMouse.containsMouse ? Color.composed("menu.text", "menu.text-alpha", Color.foreground, 0.12) : "transparent")
+                                color: isRight ? Commons.Color.accent : (posRightMouse.containsMouse ? Commons.Color.composed("menu.text", "menu.text-alpha", Commons.Color.foreground, 0.12) : "transparent")
                                 Behavior on color { ColorAnimation { duration: 120 } }
 
                                 Text {
@@ -424,7 +426,7 @@ PanelWindow {
                                     font.family: Style.font.family
                                     font.pixelSize: 11
                                     font.bold: true
-                                    color: parent.isRight ? Color.background : Color.menu.text
+                                    color: parent.isRight ? Commons.Color.background : Commons.Color.menu.text
                                 }
 
                                 MouseArea {
@@ -456,8 +458,8 @@ PanelWindow {
 
                     readonly property var standardWidgets: [
                         { id: "omarchy.clock", name: "Clock & Calendar", icon: "󰥔", defaultRegion: "center" },
-                        { id: "omarchy.weather", name: "Weather", icon: "󰖐", defaultRegion: "center" },
-                        { id: "omarchy.indicators", name: "Indicators", icon: "󰂚", defaultRegion: "center" },
+                        { id: "omarchy.weather", name: "Weather", icon: "󰖐", defaultRegion: "centerEnd" },
+                        { id: "omarchy.elsewhen", name: "Elsewhen", icon: "󰇧", defaultRegion: "centerEnd" },
                         { id: "omarchy.audio", name: "Volume & Audio", icon: "󰕾", defaultRegion: "right" },
                         { id: "omarchy.microphone", name: "Microphone", icon: "󰍬", defaultRegion: "right" },
                         { id: "omarchy.network", name: "Network & Wi-Fi", icon: "󰖩", defaultRegion: "right" },
@@ -466,27 +468,61 @@ PanelWindow {
                         { id: "omarchy.monitor", name: "Display", icon: "󰍹", defaultRegion: "right" },
                         { id: "omarchy.agents", name: "AI Agents", icon: "󰚩", defaultRegion: "right" },
                         { id: "omarchy.tailscale", name: "Tailscale VPN", icon: "󰖂", defaultRegion: "right" },
-                        { id: "omarchy.keyboard-layout", name: "Keyboard layout", icon: "󰌌", defaultRegion: "right" },
                         { id: "omarchy.clipboard", name: "Clipboard", icon: "󰅌", defaultRegion: "right" },
                         { id: "omarchy.emojis", name: "Emojis", icon: "󰞅", defaultRegion: "right" },
                         { id: "omarchy.reminders", name: "Reminders", icon: "󰔢", defaultRegion: "right" },
-                        { id: "omarchy.dropbox", name: "Dropbox", icon: "󰇣", defaultRegion: "right" },
                         { id: "omarchy.speedtest", name: "Speed Test", icon: "󰓅", defaultRegion: "right" },
                         { id: "omarchy.disk-speedtest", name: "Disk speed test", icon: "󰋊", defaultRegion: "right" },
-                        { id: "omarchy.wifiqr", name: "Wi-Fi QR", icon: "󰒍", defaultRegion: "right" }
+                        { id: "omarchy.wifiqr", name: "Wi-Fi QR", icon: "󰒍", defaultRegion: "right" },
+                        { id: "omarchy.menu", name: "Omarchy menu", icon: "\ue900", fontFamily: "omarchy", defaultRegion: "left" }
                     ]
 
                     model: {
+                        var _rev = pickerWindow.barWidgetRegistry ? pickerWindow.barWidgetRegistry.revision : 0
                         var list = []
+                        var seen = {}
+                        var installedMap = (pickerWindow.shell && pickerWindow.shell.pluginRegistry && pickerWindow.shell.pluginRegistry.installedPlugins)
+                            ? pickerWindow.shell.pluginRegistry.installedPlugins
+                            : null
+                        var useInstalledFilter = installedMap && Object.keys(installedMap).length > 1
                         for (var i = 0; i < standardWidgets.length; i++) {
                             var w = standardWidgets[i]
-                            // Only show installed widgets
-                            var isInstalled = true
-                            if (pickerWindow.shell && pickerWindow.shell.pluginRegistry && pickerWindow.shell.pluginRegistry.installedPlugins) {
-                                isInstalled = (pickerWindow.shell.pluginRegistry.installedPlugins[w.id] !== undefined)
-                            }
-                            if (!isInstalled) continue
+                            if (useInstalledFilter && installedMap[w.id] === undefined) continue
+                            seen[w.id] = true
                             list.push(w)
+                        }
+                        // Also surface any newly added Omarchy first-party bar-widgets from barWidgetRegistry
+                        var reg = pickerWindow.barWidgetRegistry || (pickerWindow.root ? pickerWindow.root.barWidgetRegistry : null)
+                        if (reg && reg.widgets) {
+                            var excluded = {
+                                "omarchy.apps": true,
+                                "omarchy.tray": true,
+                                "omarchy.indicators": true,
+                                "omarchy.media": true,
+                                "omarchy.mv7plus": true,
+                                "omarchy.camera": true,
+                                "omarchy.system-update": true,
+                                "omarchy.dropbox": true,
+                                "omarchy.keyboard-layout": true,
+                                "omarchy.workspaces": true,
+                                "omarchy.active-window": true,
+                                "omarchy.spacer": true,
+                                "omarchy.dock": true
+                            }
+                            var ids = Object.keys(reg.widgets).sort()
+                            for (var j = 0; j < ids.length; j++) {
+                                var wid = ids[j]
+                                if (seen[wid] || excluded[wid] || wid.indexOf("omarchy.") !== 0) continue
+                                var entry = reg.widgets[wid]
+                                var meta = (entry && entry.metadata) ? entry.metadata : {}
+                                seen[wid] = true
+                                list.push({
+                                    id: wid,
+                                    name: meta.displayName || wid,
+                                    icon: "󰒓",
+                                    defaultRegion: meta.defaultSection || "right"
+                                })
+                            }
                         }
                         return list
                     }
@@ -497,13 +533,13 @@ PanelWindow {
                         height: 38
                         radius: 7
 
-                        readonly property bool isInDock: (pickerWindow.root && pickerWindow.root.dockWidgets && pickerWindow.root.dockWidgets.indexOf(modelData.id) !== -1)
-                        readonly property bool isInBar: pickerWindow.shell && pickerWindow.shell.pluginRegistry && typeof pickerWindow.shell.pluginRegistry.inBar === "function" && pickerWindow.shell.pluginRegistry.inBar(modelData.id)
+                        readonly property bool isInDock: !!(pickerWindow.root && pickerWindow.root.dockWidgets && pickerWindow.root.dockWidgets.indexOf(modelData.id) !== -1)
+                        readonly property bool isInBar: !!(pickerWindow.shell && pickerWindow.shell.pluginRegistry && typeof pickerWindow.shell.pluginRegistry.inBar === "function" && pickerWindow.shell.pluginRegistry.inBar(modelData.id))
                         readonly property bool isHovered: itemMouse.containsMouse
 
-                        color: isInDock ? Color.composed("menu.selectedBackground", "menu.selectedBackground-alpha", Color.accent, isHovered ? 0.18 : 0.10) : (isHovered ? Color.composed("menu.text", "menu.text-alpha", Color.foreground, 0.06) : "transparent")
+                        color: isInDock ? Commons.Color.composed("menu.selectedBackground", "menu.selectedBackground-alpha", Commons.Color.accent, isHovered ? 0.18 : 0.10) : (isHovered ? Commons.Color.composed("menu.text", "menu.text-alpha", Commons.Color.foreground, 0.06) : "transparent")
                         border.width: 1
-                        border.color: isInDock ? Color.composed("accent", "accent-alpha", Color.accent, 0.4) : (isHovered ? Color.composed("menu.border", "menu.border-alpha", Color.border, 0.2) : "transparent")
+                        border.color: isInDock ? Commons.Color.composed("accent", "accent-alpha", Commons.Color.accent, 0.4) : (isHovered ? Commons.Color.composed("menu.border", "menu.border-alpha", Commons.Color.border, 0.2) : "transparent")
                         Behavior on color { ColorAnimation { duration: 120 } }
                         Behavior on border.color { ColorAnimation { duration: 120 } }
 
@@ -519,7 +555,7 @@ PanelWindow {
                                 Layout.preferredHeight: 26
                                 Layout.alignment: Qt.AlignVCenter
                                 radius: 5
-                                color: rowItem.isInDock ? Color.composed("accent", "accent-alpha", Color.accent, 0.2) : Color.composed("menu.text", "menu.text-alpha", Color.foreground, 0.08)
+                                color: rowItem.isInDock ? Commons.Color.composed("accent", "accent-alpha", Commons.Color.accent, 0.2) : Commons.Color.composed("menu.text", "menu.text-alpha", Commons.Color.foreground, 0.08)
 
                                 DockGlyph {
                                     anchors.centerIn: parent
@@ -528,7 +564,7 @@ PanelWindow {
                                     text: modelData.icon
                                     fontFamily: modelData.fontFamily ? modelData.fontFamily : Style.font.family
                                     fontSize: 14
-                                    color: rowItem.isInDock ? Color.accent : Color.menu.text
+                                    color: rowItem.isInDock ? Commons.Color.accent : Commons.Color.menu.text
                                 }
                             }
 
@@ -547,7 +583,7 @@ PanelWindow {
                                     font.family: Style.font.family
                                     font.pixelSize: 12
                                     font.bold: true
-                                    color: Color.menu.text
+                                    color: Commons.Color.menu.text
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
 
@@ -555,7 +591,7 @@ PanelWindow {
                                     height: 16
                                     width: badgeText.implicitWidth + 8
                                     radius: 4
-                                    color: rowItem.isInDock ? Color.composed("accent", "accent-alpha", Color.accent, 0.25) : Color.composed("menu.text", "menu.text-alpha", Color.foreground, 0.08)
+                                    color: rowItem.isInDock ? Commons.Color.composed("accent", "accent-alpha", Commons.Color.accent, 0.25) : Commons.Color.composed("menu.text", "menu.text-alpha", Commons.Color.foreground, 0.08)
                                     anchors.verticalCenter: parent.verticalCenter
 
                                     Text {
@@ -566,7 +602,7 @@ PanelWindow {
                                         font.family: Style.font.family
                                         font.pixelSize: 9
                                         font.bold: true
-                                        color: rowItem.isInDock ? Color.accent : Color.muted
+                                        color: rowItem.isInDock ? Commons.Color.accent : Commons.Color.muted
                                     }
                                 }
                             }
@@ -578,7 +614,7 @@ PanelWindow {
                                 Layout.preferredHeight: 18
                                 Layout.alignment: Qt.AlignVCenter
                                 radius: 9
-                                color: rowItem.isInDock ? Color.accent : Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.25)
+                                color: rowItem.isInDock ? Commons.Color.accent : Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.25)
                                 Behavior on color { ColorAnimation { duration: 180 } }
 
                                 Rectangle {
@@ -588,7 +624,7 @@ PanelWindow {
                                     radius: 6
                                     anchors.verticalCenter: parent.verticalCenter
                                     x: rowItem.isInDock ? (switchTrack.width - width - 3) : 3
-                                    color: rowItem.isInDock ? Color.background : Color.popups.text
+                                    color: rowItem.isInDock ? Commons.Color.background : Commons.Color.popups.text
                                     Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                                 }
                             }

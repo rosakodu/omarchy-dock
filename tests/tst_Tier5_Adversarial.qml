@@ -131,7 +131,7 @@ TestCase {
     // 5. Pinned Items Fallback Cascade Invariants
     // -------------------------------------------------------------------------
     function test_pinnedFallbackCascade() {
-        var hardcodedDefaults = ["org.gnome.Nautilus", "chromium", "foot", "omacalc", "omawrite", "X", "YouTube"];
+        var hardcodedDefaults = ["folio", "omarchy-browser", "omarchy-terminal", "omarchy-agent", "omacalc", "omawrite", "cliamp", "Game Vibes"];
 
         function simulateGetPinned(shellConfig, fileText, defaultsConfig) {
             try {
@@ -168,8 +168,8 @@ TestCase {
 
         // Tier 4: Hardcoded fallback
         var res4 = simulateGetPinned(null, "MALFORMED_JSON", null);
-        compare(res4.length, 7);
-        compare(res4[0], "org.gnome.Nautilus");
-        compare(res4[6], "YouTube");
+        compare(res4.length, 8);
+        compare(res4[0], "folio");
+        compare(res4[7], "Game Vibes");
     }
 }

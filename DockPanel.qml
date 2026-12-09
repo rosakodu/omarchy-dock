@@ -7,6 +7,7 @@ import Quickshell.Wayland
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "DockModel.js" as DockModel
 import "DockSettings.js" as DockSettings
@@ -151,6 +152,8 @@ Item {
         function setAutohideEdgeDepth(val: string): string { var n = parseInt(val, 10); if (!isNaN(n) && n >= 1 && n <= 64) { root.autohideEdgeDepth = n; root.saveSettings(); } return "ok" }
         function setShowFolderTitles(val: string): string { root.showFolderTitles = (val === "true" || val === "1"); root.saveSettings(); return "ok" }
         function setShowBadges(val: string): string { root.showBadges = (val === "true" || val === "1"); root.saveSettings(); return "ok" }
+        function setSpacePins(val: string): string { root.spacePins = (val === "true" || val === "1"); root.saveSettings(); return "ok" }
+        function setHideOnFullscreen(val: string): string { root.hideOnFullscreen = DockSettings.normalizeHideOnFullscreen(val); root.saveSettings(); return "ok" }
         function setOverlayMode(val: string): string { root.overlayMode = (val === "true" || val === "1"); root.saveSettings(); return "ok" }
         function setSuppressSystemDock(val: string): string { root.setSuppressSystemDock(val === "true" || val === "1"); return "ok" }
         function importOmarchyPins(): string { return root.importOmarchyPins() }
@@ -296,9 +299,52 @@ Item {
         return root.knownWindows
     }
 
+    // Omarchy Spaces (com.t4t5.spaces): the dock shows only the windows of
+    // the space you are on. A space's tabs are workspaces named "s<N>:<k>";
+    // the plain numbered ones are its "home". Without Spaces every workspace
+    // is home, so nothing is left out. Minimized (special:) windows and ones
+    // whose workspace isn't known yet always show.
+    function spaceOfWorkspace(name) {
+        var n = String(name || "")
+        if (n.indexOf("special:") === 0) return null
+        var m = n.match(/^(s[1-9][0-9]*):[1-9][0-9]*$/)
+        return m ? m[1] : "home"
+    }
+
+    function filterToActiveSpace(toplevels) {
+        if (typeof Hyprland === "undefined" || !Hyprland.focusedWorkspace || !Hyprland.toplevels) return toplevels
+        var active = root.spaceOfWorkspace(Hyprland.focusedWorkspace.name)
+        if (!active) return toplevels
+        var hyprTops = Hyprland.toplevels.values || []
+        var out = []
+        for (var i = 0; i < toplevels.length; i++) {
+            var top = toplevels[i]
+            var space
+            for (var j = 0; j < hyprTops.length; j++) {
+                var ht = hyprTops[j]
+                if (ht && (ht === top || ht.wayland === top)) {
+                    space = ht.workspace ? root.spaceOfWorkspace(ht.workspace.name) : undefined
+                    break
+                }
+            }
+            if (space === undefined || space === null || space === active) out.push(top)
+        }
+        return out
+    }
+
+    Timer {
+        id: spaceRefreshTimer
+        interval: 80
+        repeat: false
+        onTriggered: {
+            root.refreshPinSpace()
+            root.updateDockItems()
+        }
+    }
+
     function activateAppWindow(appId, winIndex) {
         root.syncKnownWindows()
-        var tops = root.knownWindows
+        var tops = root.filterToActiveSpace(root.knownWindows)
         var matched = []
         for (var i = 0; i < tops.length; i++) {
             var t = tops[i]
@@ -456,6 +502,10 @@ Item {
     readonly property int effectiveAutohideEdgeDepth: Math.max(4, Math.min(64, root.autohideEdgeDepth))
     property bool showFolderTitles: true
     property bool showBadges: true
+    // Per-space pins for Omarchy Spaces (see savePinned).
+    property bool spacePins: false
+    // Keep an autohidden dock away while the screen shows a fullscreen window.
+    property bool hideOnFullscreen: false
     property bool glassmorphism: false
     property real blurOpacity: 0.68
     property string borderMode: DockSettings.BORDER_ALWAYS  // "always" | "hover" | "none"
@@ -495,6 +545,34 @@ Item {
 
     function screenForMonitor(monitor) {
         return monitor ? root.screenForMonitorName(monitor.name) : null
+    }
+
+    // True when the screen shows a real fullscreen window
+    // (Hyprland fullscreen mode 2 or 3, such as a game). Maximized windows
+    // (mode 1) don't count, so the dock can still be called up over them.
+    function screenHasFullscreen(screen) {
+        var monitor = screen ? Hyprland.monitorFor(screen) : null
+        if (!monitor) return false
+        // The active workspace, plus a special workspace (scratchpad,
+        // minimized) shown over it, which is what is actually on screen.
+        var ids = []
+        if (monitor.activeWorkspace) ids.push(monitor.activeWorkspace.id)
+        var mipc = monitor.lastIpcObject
+        var special = mipc && mipc.specialWorkspace ? mipc.specialWorkspace : null
+        if (special && special.id && String(special.name || "") !== "") ids.push(special.id)
+        if (ids.length === 0) return false
+        var toplevels = Hyprland.toplevels && Hyprland.toplevels.values ? Hyprland.toplevels.values : []
+        for (var i = 0; i < toplevels.length; i++) {
+            var t = toplevels[i]
+            if (!t.workspace || ids.indexOf(t.workspace.id) < 0) continue
+            var ipc = t.lastIpcObject
+            if (ipc && ipc.fullscreen >= 2) return true
+        }
+        return false
+    }
+
+    function fullscreenHidesDock(screen) {
+        return root.hideOnFullscreen && root.autohide && root.screenHasFullscreen(screen)
     }
 
     function screenShowsDock(screen) {
@@ -601,6 +679,9 @@ Item {
     readonly property bool dockRevealed: root.dockAvailable && !root.shouldSlideOut
 
     property var loadedWidgetItems: []
+    property var configuredPanelObjects: []
+    property var hookedLoaderObjects: []
+    property var configuredIconObjects: []
 
     property string currentMinuteString: Qt.formatDateTime(new Date(), "dddd HH:mm")
     property string currentHourString: Qt.formatDateTime(new Date(), "HH")
@@ -837,14 +918,6 @@ Item {
         root.keyboardTargetMonitorName = ""
     }
 
-    property var lastRemapScreen: null
-    onEffectiveDockScreenChanged: {
-        if (root.lastRemapScreen !== root.effectiveDockScreen) {
-            root.lastRemapScreen = root.effectiveDockScreen
-            remapTimer.restart()
-        }
-    }
-
     readonly property var widgetLayout: DockModel.getDockWidgetLayout(root.showAppMenu, root.appMenuPosition, root.widgetsEnabled, root.dockWidgets, root.widgetPosition)
     readonly property var leftWidgetsList: widgetLayout.leftWidgets || []
     readonly property var rightWidgetsList: widgetLayout.rightWidgets || []
@@ -1010,6 +1083,8 @@ Item {
                 if (s.showBadges !== undefined) {
                     root.showBadges = (s.showBadges === true)
                 }
+                root.spacePins = (s.spacePins === true)
+                root.hideOnFullscreen = DockSettings.normalizeHideOnFullscreen(s.hideOnFullscreen)
                 if (s.glassmorphism !== undefined) {
                     root.glassmorphism = (s.glassmorphism === true)
                 }
@@ -1075,6 +1150,8 @@ Item {
             autohideEdgeDepth: root.autohideEdgeDepth,
             showFolderTitles: root.showFolderTitles,
             showBadges: root.showBadges,
+            spacePins: root.spacePins,
+            hideOnFullscreen: root.hideOnFullscreen,
             glassmorphism: root.glassmorphism,
             blurOpacity: root.blurOpacity,
             borderMode: root.borderMode,
@@ -1217,31 +1294,81 @@ Item {
         saveSettings()
     }
 
+    function getWidgetComponent(widgetId) {
+        if (!widgetId || widgetId === "omarchy.apps") return null
+        var _rev = root.widgetRegistryRevision
+        var reg = root.barWidgetRegistry
+        if (reg && reg.widgets && reg.widgets[widgetId] && reg.widgets[widgetId].component) {
+            return reg.widgets[widgetId].component
+        }
+        return null
+    }
+
     function getWidgetSource(widgetId) {
         if (!widgetId || widgetId === "omarchy.apps") return ""
-        var manifest = (root.shell && root.shell.pluginRegistry && root.shell.pluginRegistry.installedPlugins) ? root.shell.pluginRegistry.installedPlugins[widgetId] : null
-        if (manifest && root.shell && root.shell.pluginRegistry) {
-            var ep = root.shell.pluginRegistry.entryPointUrl(manifest, "barWidget")
-            if (ep && ep.length > 0) return ep
+        var manifest = (root.pluginRegistry && root.pluginRegistry.installedPlugins)
+            ? root.pluginRegistry.installedPlugins[widgetId]
+            : ((root.shell && root.shell.pluginRegistry && root.shell.pluginRegistry.installedPlugins)
+                ? root.shell.pluginRegistry.installedPlugins[widgetId]
+                : null)
+        if (manifest) {
+            var reg = root.pluginRegistry || (root.shell ? root.shell.pluginRegistry : null)
+            if (reg && typeof reg.entryPointUrl === "function") {
+                var ep = reg.entryPointUrl(manifest, "barWidget")
+                if (ep && ep.length > 0) return ep
+            }
+        }
+        var base = "file://" + (root.omarchyPath || "/usr/share/omarchy") + "/shell/plugins/"
+        var builtinPaths = {
+            "omarchy.agents": "agents/Panel.qml",
+            "omarchy.active-window": "bar/widgets/ActiveWindow.qml",
+            "omarchy.indicators": "bar/widgets/Indicators.qml",
+            "omarchy.keyboard-layout": "bar/widgets/KeyboardLayout.qml",
+            "omarchy.microphone": "bar/widgets/Microphone.qml",
+            "omarchy.spacer": "bar/widgets/Spacer.qml",
+            "omarchy.system-update": "bar/widgets/SystemUpdate.qml",
+            "omarchy.tray": "bar/widgets/Tray.qml",
+            "omarchy.workspaces": "bar/widgets/Workspaces.qml",
+            "omarchy.menu": "menu/BarWidget.qml",
+            "omarchy.audio": "panels/audio/Panel.qml",
+            "omarchy.bluetooth": "panels/bluetooth/Panel.qml",
+            "omarchy.camera": "panels/camera/Panel.qml",
+            "omarchy.clock": "panels/clock/BarWidget.qml",
+            "omarchy.dropbox": "panels/dropbox/Panel.qml",
+            "omarchy.elsewhen": "panels/elsewhen/Panel.qml",
+            "omarchy.monitor": "panels/monitor/Panel.qml",
+            "omarchy.mv7plus": "panels/mv7plus/Panel.qml",
+            "omarchy.network": "panels/network/Panel.qml",
+            "omarchy.power": "panels/power/Panel.qml",
+            "omarchy.tailscale": "panels/tailscale/Panel.qml",
+            "omarchy.weather": "panels/weather/BarWidget.qml",
+            "omarchy.media": "services/media/BarWidget.qml"
+        }
+        if (builtinPaths[widgetId]) {
+            return base + builtinPaths[widgetId]
+        }
+        // Overlay/panel-only Omarchy plugins (clipboard, emojis, reminders, speedtest, disk-speedtest, wifiqr)
+        // have no barWidget entry point and are toggled via handleWidgetSlotClick().
+        if (widgetId.indexOf("omarchy.") === 0) {
+            return ""
         }
         var parts = widgetId.split(".")
         var name = parts.length > 1 ? parts[1] : parts[0]
-        if (name === "audio" || name === "bluetooth" || name === "network" || name === "power" || name === "monitor" || name === "tailscale") {
-            return "file:///usr/share/omarchy/shell/plugins/panels/" + name + "/Panel.qml"
-        }
-        if (manifest && (!manifest.entryPoints || !manifest.entryPoints.barWidget)) {
-            return ""
-        }
-        return "file:///usr/share/omarchy/shell/plugins/panels/" + name + "/BarWidget.qml"
+        return base + "panels/" + name + "/BarWidget.qml"
     }
 
     function configureHostedWidget(item, widgetId, anchorItem) {
         if (!item) return
         if (root.loadedWidgetItems.indexOf(item) === -1) root.loadedWidgetItems.push(item)
+        var saved = root.widgetSavedPositions && root.widgetSavedPositions[widgetId]
+        var savedSettings = (saved && saved.entry && typeof saved.entry === "object") ? saved.entry : ({})
+        if ("fixedEdge" in item) item.fixedEdge = root.isVertical ? (root.barPosition === "right" ? "start" : "end") : "center"
+        if ("inTraySection" in item) item.inTraySection = false
         if ("bar" in item) item.bar = dockBarContext
         if ("shell" in item) item.shell = root.shell
         if ("widgetId" in item) item.widgetId = widgetId
         if ("moduleName" in item) item.moduleName = widgetId
+        if ("settings" in item) item.settings = savedSettings
 
         function applyToPanel(p) {
             if (!p) return
@@ -1254,47 +1381,57 @@ Item {
             if ("anchorItem" in p) {
                 p.anchorItem = anchorItem || (root.dockWindow ? root.dockWindow.contentItem : null)
             }
-            if ("opened" in p && p.openedChanged) {
-                p.openedChanged.connect(function() {
-                    root.evaluateHoverState()
-                })
-            }
-            if ("open" in p && p.openChanged) {
-                p.openChanged.connect(function() {
-                    root.evaluateHoverState()
-                })
+            if (root.configuredPanelObjects.indexOf(p) === -1) {
+                root.configuredPanelObjects.push(p)
+                if ("opened" in p && p.openedChanged) {
+                    p.openedChanged.connect(function() {
+                        root.evaluateHoverState()
+                    })
+                }
+                if ("open" in p && p.openChanged) {
+                    p.openChanged.connect(function() {
+                        root.evaluateHoverState()
+                    })
+                }
             }
         }
 
-        function scan(obj) {
-            if (!obj) return
+        var scanned = []
+        function scan(obj, depth) {
+            if (!obj || depth > 5 || scanned.indexOf(obj) !== -1) return
+            scanned.push(obj)
             applyToPanel(obj)
             if (obj.panel) {
-                applyToPanel(obj.panel)
+                scan(obj.panel, depth + 1)
+            }
+            // Traverse child Loaders (including internal ids like `panelLoader` in Weather/Clock BarWidgets)
+            if ("source" in obj && "item" in obj && obj.loaded && typeof obj.loaded.connect === "function") {
+                if (root.hookedLoaderObjects.indexOf(obj) === -1) {
+                    root.hookedLoaderObjects.push(obj)
+                    obj.loaded.connect(function() {
+                        if (obj.item) scan(obj.item, depth + 1)
+                    })
+                }
+                if (obj.item) scan(obj.item, depth + 1)
             }
             if (obj.data) {
                 for (var i = 0; i < obj.data.length; i++) {
                     var d = obj.data[i]
-                    if (d) {
-                        applyToPanel(d)
-                        if (d.panel) applyToPanel(d.panel)
-                    }
+                    if (d) scan(d, depth + 1)
                 }
             }
             if (obj.children) {
                 for (var j = 0; j < obj.children.length; j++) {
                     var c = obj.children[j]
-                    if (c) {
-                        applyToPanel(c)
-                        if (c.panel) applyToPanel(c.panel)
-                    }
+                    if (c) scan(c, depth + 1)
                 }
             }
         }
 
-        scan(item)
+        scan(item, 0)
 
-        if (item) {
+        if (item && root.configuredIconObjects.indexOf(item) === -1) {
+            root.configuredIconObjects.push(item)
             if ("iconChanged" in item && item.iconChanged && typeof item.iconChanged.connect === "function") {
                 item.iconChanged.connect(function() { root.widgetIconRevision++ })
             }
@@ -1314,16 +1451,6 @@ Item {
                 item.mutedChanged.connect(function() { root.widgetIconRevision++ })
             }
         }
-
-        if (item.panelLoader) {
-            var handlePanelLoader = function() {
-                if (item.panelLoader && item.panelLoader.item) {
-                    scan(item.panelLoader.item)
-                }
-            }
-            handlePanelLoader()
-            item.panelLoader.loaded.connect(handlePanelLoader)
-        }
     }
 
     // Proxy Bar context for hosted widgets
@@ -1336,20 +1463,30 @@ Item {
         property string position: root.dockScreenPosition
         property var screen: (root.dockWindow && root.dockWindow.screen) ? root.dockWindow.screen : null
         property var shell: root.shell
-        property color foreground: Color.composed("bar.text", "bar.text-alpha", Color.foreground, 0.9)
-        property color barForeground: Color.composed("bar.text", "bar.text-alpha", Color.foreground, 0.9)
-        property color urgent: Color.urgent
-        property color muted: Color.muted
-        property color accent: Color.accent
+        property color foreground: Commons.Color.composed("bar.text", "bar.text-alpha", Commons.Color.foreground, 0.9)
+        property color barForeground: Commons.Color.composed("bar.text", "bar.text-alpha", Commons.Color.foreground, 0.9)
+        property color background: Commons.Color.bar.background
+        property color urgent: Commons.Color.urgent
+        property color muted: Commons.Color.muted
+        property color accent: Commons.Color.accent
+        property bool transparent: root.barStyleState !== "opaque"
         property bool foregroundAnimationEnabled: true
         property string fontFamily: Style.font.family
         property var activePopout: null
+        property var clickTargets: []
+        property var layoutConfig: ({})
         function showTooltip(item, text) {}
         function hideTooltip(item) {}
+        function registerClickTarget(target) {}
+        function unregisterClickTarget(target) {}
         function requestPopout(key) { activePopout = key }
         function releasePopout(key) { if (activePopout === key) activePopout = null }
+        function notePopoutCard(card) {}
+        function popoutCardFor(owner) { return null }
         function isBarWidgetOpen(id) { return false }
         function switchPanelFrom(panel, dir) { return false }
+        function targetBelongsToWindow(target, window) { return false }
+        function moduleWidgets(id) { return [] }
         function run(cmd) { Util.execDetached(cmd) }
     }
 
@@ -1398,6 +1535,13 @@ Item {
             if (item && item.icon) return item.icon
             return "󰖐"
         }
+        if (widgetId === "omarchy.elsewhen") return "󰇧"
+        if (widgetId === "omarchy.camera") return "󰄀"
+        if (widgetId === "omarchy.mv7plus") {
+            if (item && item.micMuted !== undefined) return item.micMuted ? "" : ""
+            return "󰍬"
+        }
+        if (widgetId === "omarchy.menu") return "\ue900"
         if (widgetId === "omarchy.system-update") return "󰚰"
         if (widgetId === "omarchy.microphone") {
             if (item && item.muted !== undefined) return item.muted ? "󰍭" : "󰍬"
@@ -1484,6 +1628,17 @@ Item {
             }
             return
         }
+        if (widgetId === "omarchy.menu") {
+            if (mouse.button === Qt.RightButton) {
+                Util.execDetached("xdg-terminal-exec")
+            } else {
+                var menuToggled = (root.shell && typeof root.shell.toggle === "function" && root.shell.toggle("omarchy.menu", JSON.stringify({ menu: "root" })) === true)
+                if (!menuToggled) {
+                    Util.execDetached("omarchy-menu toggle root")
+                }
+            }
+            return
+        }
         if (widgetId === "omarchy.clock") {
             if (mouse.button === Qt.MiddleButton) {
                 Util.execDetached("omarchy-menu-timezone")
@@ -1492,24 +1647,36 @@ Item {
         }
         if (widgetId === "omarchy.microphone") {
             if (mouse.button === Qt.MiddleButton) {
-                if (root.shell && typeof root.shell.toggle === "function") {
-                    root.shell.toggle("omarchy.audio")
-                } else {
+                var micAudioToggled = (root.shell && typeof root.shell.toggle === "function" && root.shell.toggle("omarchy.audio") === true)
+                if (!micAudioToggled) {
                     Util.execDetached("omarchy-shell shell toggle omarchy.audio")
                 }
                 return
             }
         }
+        if (widgetId === "omarchy.media") {
+            Util.execDetached("playerctl play-pause")
+            return
+        }
         if (widgetId === "omarchy.system-update") {
             Util.execDetached("omarchy-launch-floating-terminal-with-presentation omarchy-update")
             return
         }
+        var toggled = false
         if (root.shell && typeof root.shell.toggle === "function") {
-            root.shell.toggle(widgetId)
+            toggled = (root.shell.toggle(widgetId) === true)
         } else if (root.shell && typeof root.shell.togglePlugin === "function") {
-            root.shell.togglePlugin(widgetId)
-        } else {
-            Util.execDetached("omarchy-shell shell toggle " + widgetId)
+            toggled = (root.shell.togglePlugin(widgetId) === true)
+        }
+        if (!toggled) {
+            var cleanWidgetId = String(widgetId || "").trim()
+            if (/^[a-z0-9][a-z0-9._-]*$/i.test(cleanWidgetId) && cleanWidgetId.indexOf("..") === -1) {
+                if (typeof Util.execArgv === "function") {
+                    Util.execArgv(["omarchy-shell", "shell", "toggle", cleanWidgetId])
+                } else {
+                    Util.execDetached("omarchy-shell shell toggle " + Util.shellQuote(cleanWidgetId))
+                }
+            }
         }
     }
 
@@ -1644,14 +1811,14 @@ Item {
         }
         var raw = root.hyprlandActiveBorderRaw
         if (raw && raw.length > 0) {
-            var grad = root.parseHyprlandGradient(raw, Color.accent)
+            var grad = root.parseHyprlandGradient(raw, Commons.Color.accent)
             return {
                 color: grad.colors[0],
                 widths: { top: root.systemBorderSize, right: root.systemBorderSize, bottom: root.systemBorderSize, left: root.systemBorderSize },
                 gradient: grad
             }
         }
-        return Border.hyprlandActiveSpec(Color.accent, root.systemBorderSize)
+        return Border.hyprlandActiveSpec(Commons.Color.accent, root.systemBorderSize)
     }
 
     Process {
@@ -2032,7 +2199,8 @@ Item {
     }
 
     // Auto-dismiss open folders, folder icon editor, widget panels and edit mode when system notifications / OSD appear
-    readonly property var notifService: (root.shell && typeof root.shell.serviceFor === "function") ? root.shell.serviceFor("omarchy.notifications") : null
+    // Note: third-party plugins cannot look up restricted first-party services such as omarchy.notifications.
+    readonly property var notifService: null
     readonly property var notifPopupModel: (root.notifService && root.notifService.popupModel) ? root.notifService.popupModel : null
     readonly property int notifPopupCount: notifPopupModel ? notifPopupModel.count : 0
 
@@ -2102,9 +2270,9 @@ Item {
     function refresh() {
         var parsed = DockModel.parsePinned(userPinnedFile.text() || "")
         if (parsed && parsed.length > 0) {
-            root.pinnedIds = parsed
+            root.setGlobalPins(parsed)
         } else {
-            root.pinnedIds = root.getOmarchyDefaultPinned()
+            root.setGlobalPins(root.getOmarchyDefaultPinned())
         }
         root.refreshLayers()
         root.updatePluginEnabled()
@@ -2169,7 +2337,7 @@ Item {
 
     function doUpdateDockItems() {
         root.syncKnownWindows()
-        var toplevels = root.knownWindows
+        var toplevels = root.filterToActiveSpace(root.knownWindows)
         var minTops = root.getMinimizedToplevels()
         var active = ToplevelManager.activeToplevel
         if (active) {
@@ -2353,6 +2521,9 @@ Item {
             }
             if (name === "movewindow" || name === "movewindowv2" || name === "activewindow" || name === "activewindowv2" || name === "closewindow" || name === "workspace" || name === "workspacev2" || name === "focusedmon") {
                 root.updateDockItems()
+                // Hyprland.focusedWorkspace can still name the old workspace
+                // here; filter again once it has moved on, for Omarchy Spaces.
+                if (name === "workspace" || name === "workspacev2" || name === "focusedmon") spaceRefreshTimer.restart()
                 return
             }
             if (name === "openwindow") {
@@ -2383,8 +2554,15 @@ Item {
                         var normPending = pending.replace(/[^a-z0-9]/g, "")
                         if (winClass === pending || (normPending.length > 0 && (normClass.indexOf(normPending) !== -1 || normPending.indexOf(normClass) !== -1))) {
                             root.pendingFocusAppId = ""
-                            var cleanAddr = (addr.indexOf("0x") === 0) ? addr : ("0x" + addr)
-                            Util.execDetached("hyprctl dispatch focuswindow address:" + cleanAddr)
+                            var hexMatch = addr.match(/^(?:0x)?([0-9a-f]+)$/i)
+                            if (hexMatch) {
+                                var cleanAddr = "0x" + hexMatch[1]
+                                if (typeof Util.execArgv === "function") {
+                                    Util.execArgv(["hyprctl", "dispatch", "focuswindow", "address:" + cleanAddr])
+                                } else {
+                                    Util.execDetached("hyprctl dispatch focuswindow " + Util.shellQuote("address:" + cleanAddr))
+                                }
+                            }
                         }
                     }
                 }
@@ -2393,7 +2571,7 @@ Item {
     }
 
     Connections {
-        target: Color
+        target: Commons.Color
         function onAccentChanged() {
             if (shell && shell.appLibrary && typeof shell.appLibrary.refreshIcons === "function") {
                 shell.appLibrary.refreshIcons()
@@ -2578,18 +2756,18 @@ Item {
             if (txt && txt.trim().length > 0) {
                 var parsed = DockModel.parsePinned(txt)
                 if (parsed && parsed.length > 0) {
-                    root.pinnedIds = parsed
+                    root.setGlobalPins(parsed)
                     root.isPinnedLoaded = true
                 } else {
-                    root.pinnedIds = root.getOmarchyDefaultPinned()
+                    root.setGlobalPins(root.getOmarchyDefaultPinned())
                     root.isPinnedLoaded = true
                 }
             } else {
-                root.pinnedIds = root.getOmarchyDefaultPinned()
+                root.setGlobalPins(root.getOmarchyDefaultPinned())
                 root.isPinnedLoaded = true
             }
         } catch(e) {
-            root.pinnedIds = root.getOmarchyDefaultPinned()
+            root.setGlobalPins(root.getOmarchyDefaultPinned())
             root.isPinnedLoaded = true
         }
         root.readSettings()
@@ -2632,21 +2810,21 @@ Item {
             if (txt && txt.trim().length > 0) {
                 var parsed = DockModel.parsePinned(txt)
                 if (parsed && parsed.length > 0) {
-                    root.pinnedIds = parsed
+                    root.setGlobalPins(parsed)
                 } else {
-                    root.pinnedIds = root.getOmarchyDefaultPinned()
+                    root.setGlobalPins(root.getOmarchyDefaultPinned())
                 }
                 root.isPinnedLoaded = true
                 root.doUpdateDockItems()
             } else {
-                root.pinnedIds = root.getOmarchyDefaultPinned()
+                root.setGlobalPins(root.getOmarchyDefaultPinned())
                 root.isPinnedLoaded = true
                 root.doUpdateDockItems()
             }
         }
         onLoadFailed: {
-            if (!root.pinnedIds || root.pinnedIds.length === 0) {
-                root.pinnedIds = root.getOmarchyDefaultPinned()
+            if (!root.globalPins || root.globalPins.length === 0) {
+                root.setGlobalPins(root.getOmarchyDefaultPinned())
             }
             root.isPinnedLoaded = true
             root.doUpdateDockItems()
@@ -2655,7 +2833,7 @@ Item {
     }
 
     function getOmarchyDefaultPinned() {
-        var hardcodedDefaults = ["org.gnome.Nautilus", "chromium", "foot", "omacalc", "omawrite", "X", "YouTube"]
+        var hardcodedDefaults = ["folio", "omarchy-browser", "omarchy-terminal", "omarchy-agent", "omacalc", "omawrite", "cliamp", "Game Vibes"]
         try {
             var sh = root.shell || null
             if (sh && sh.shellConfig && sh.shellConfig.dock && Array.isArray(sh.shellConfig.dock.pinned) && sh.shellConfig.dock.pinned.length > 0) {
@@ -2684,8 +2862,104 @@ Item {
     }
 
     function savePinned() {
-        var json = DockModel.serializePinned(root.pinnedIds)
-        userPinnedFile.setText(json + "\n")
+        // With `spacePins`, in a space other than home the dock shows the
+        // global pins and then that space's own. What was global stays global
+        // (in its new order, or gone if unpinned there); what is new is
+        // pinned for that space only.
+        if (root.spacePinnedPath === "") {
+            root.globalPins = root.pinnedIds
+            userPinnedFile.setText(DockModel.serializePinned(root.pinnedIds) + "\n")
+            return
+        }
+        var globalIds = {}
+        for (var g = 0; g < root.globalPins.length; g++) globalIds[root.pinKey(root.globalPins[g])] = true
+        var nextGlobal = []
+        var nextSpace = []
+        for (var i = 0; i < root.pinnedIds.length; i++) {
+            var item = root.pinnedIds[i]
+            if (globalIds[root.pinKey(item)]) nextGlobal.push(item)
+            else nextSpace.push(item)
+        }
+        var globalJson = DockModel.serializePinned(nextGlobal)
+        if (globalJson !== DockModel.serializePinned(root.globalPins)) {
+            root.globalPins = nextGlobal
+            userPinnedFile.setText(globalJson + "\n")
+        }
+        root.spaceExtras = nextSpace.length > 0 ? nextSpace : null
+        if (nextSpace.length > 0) spacePinnedFile.setText(DockModel.serializePinned(nextSpace) + "\n")
+        else Quickshell.execDetached(["rm", "-f", "--", root.spacePinnedPath])
+    }
+
+    // Per-space pins (`spacePins`, for Omarchy Spaces): each space other than
+    // home can add its own pins after the global ones, kept in
+    // dock-pinned.<space id>.json beside dock-pinned.json. Off, or in home,
+    // the dock shows the global pins as always.
+    property var globalPins: []
+    property var spaceExtras: null
+    property string pinSpace: "home"
+    readonly property string spacePinnedPath: root.pinSpace === "home" ? ""
+        : Quickshell.env("HOME") + "/.config/omarchy/dock-pinned." + root.pinSpace + ".json"
+
+    function pinKey(item) {
+        if (item && typeof item === "object") return "stack:" + String(item.id || "")
+        return String(item || "").replace(/\.desktop$/i, "").toLowerCase()
+    }
+
+    function setGlobalPins(list) {
+        root.globalPins = list || []
+        root.applyPins()
+    }
+
+    function refreshPinSpace() {
+        var space = "home"
+        if (root.spacePins && typeof Hyprland !== "undefined" && Hyprland.focusedWorkspace) {
+            space = root.spaceOfWorkspace(Hyprland.focusedWorkspace.name)
+            if (!space) return
+        }
+        if (space === root.pinSpace) return
+        root.spaceExtras = null
+        root.pinSpace = space
+        root.applyPins()
+    }
+    onSpacePinsChanged: root.refreshPinSpace()
+
+    function applyPins() {
+        var extras = root.spacePinnedPath !== "" ? root.spaceExtras : null
+        if (!extras || extras.length === 0) {
+            root.pinnedIds = root.globalPins
+            root.updateDockItems()
+            return
+        }
+        // Global first, then the space's own not already among them.
+        var seen = {}
+        var merged = []
+        for (var g = 0; g < root.globalPins.length; g++) {
+            seen[root.pinKey(root.globalPins[g])] = true
+            merged.push(root.globalPins[g])
+        }
+        for (var e = 0; e < extras.length; e++) {
+            if (!seen[root.pinKey(extras[e])]) merged.push(extras[e])
+        }
+        root.pinnedIds = merged
+        root.updateDockItems()
+    }
+
+    FileView {
+        id: spacePinnedFile
+        path: root.spacePinnedPath
+        watchChanges: true
+        atomicWrites: true
+        printErrors: false
+        onLoaded: {
+            var txt = text()
+            root.spaceExtras = txt && txt.trim().length > 0 ? DockModel.parsePinned(txt) : null
+            root.applyPins()
+        }
+        onLoadFailed: {
+            root.spaceExtras = null
+            root.applyPins()
+        }
+        onFileChanged: spacePinnedFile.reload()
     }
 
     function setPinned(next) {
@@ -2775,7 +3049,7 @@ Item {
                 property alias surface: dockSurface
                 property alias hoverHandler: dockHoverHandler
                 screen: modelData
-                visible: root.dockMapped && root.screenShowsDock(modelData)
+                visible: root.dockMapped && root.screenShowsDock(modelData) && !root.fullscreenHidesDock(modelData)
 
 
                 Binding { target: dockLayer.contentItem; property: "LayoutMirroring.enabled"; value: I18n.rightToLeft }
@@ -2854,8 +3128,8 @@ Item {
 
             color: {
                 if (root.barStyleState === "none") return "transparent"
-                if (root.barStyleState === "glassy") return Util.alpha(Color.bar.background, 0.35)
-                return Color.bar.background
+                if (root.barStyleState === "glassy") return Util.alpha(Commons.Color.bar.background, 0.35)
+                return Commons.Color.bar.background
             }
             border.width: {
                 if (root.barStyleState === "none") return 0
@@ -2971,7 +3245,7 @@ Item {
                                 font.family: Style.font.family
                                 font.pixelSize: 12
                                 font.weight: Font.Medium
-                                color: leftWidgetSlotMouse.containsMouse ? Color.accent : Color.composed("popups.text", "popups.text-alpha", Color.foreground, 0.95)
+                                color: leftWidgetSlotMouse.containsMouse ? Commons.Color.accent : Commons.Color.composed("popups.text", "popups.text-alpha", Commons.Color.foreground, 0.95)
                                 renderType: Text.CurveRendering
                                 font.hintingPreference: Font.PreferNoHinting
                                 Behavior on color { ColorAnimation { duration: 120 } }
@@ -2994,7 +3268,7 @@ Item {
                                         font.family: Style.font.family
                                         font.pixelSize: modelData.length > 3 ? 9 : 10
                                         font.weight: Font.Medium
-                                        color: leftWidgetSlotMouse.containsMouse ? Color.accent : Color.composed("popups.text", "popups.text-alpha", Color.foreground, 0.95)
+                                        color: leftWidgetSlotMouse.containsMouse ? Commons.Color.accent : Commons.Color.composed("popups.text", "popups.text-alpha", Commons.Color.foreground, 0.95)
                                         renderType: Text.CurveRendering
                                         font.hintingPreference: Font.PreferNoHinting
                                     }
@@ -3014,13 +3288,13 @@ Item {
                                     var _sm = root.pipewireSourceMuted
                                     var _bp = root.upowerBatteryPercentage
                                     var _bs = root.upowerBatteryState
-                                    var it = leftWidgetLoader.item
+                                    var it = leftWidgetLoader.item || leftWidgetCompLoader.item
                                     var _ic = it ? (it.icon || it.displayText || it.playIcon || "") : ""
                                     return root.getWidgetIcon(modelData, it)
                                 }
-                                fontFamily: (leftWidgetLoader.item && leftWidgetLoader.item.fontFamily) ? leftWidgetLoader.item.fontFamily : ((leftWidgetLoader.item && leftWidgetLoader.item.font && leftWidgetLoader.item.font.family) ? leftWidgetLoader.item.font.family : Style.font.family)
+                                fontFamily: (modelData === "omarchy.menu") ? "omarchy" : ((leftWidgetLoader.item && leftWidgetLoader.item.fontFamily) ? leftWidgetLoader.item.fontFamily : ((leftWidgetLoader.item && leftWidgetLoader.item.font && leftWidgetLoader.item.font.family) ? leftWidgetLoader.item.font.family : Style.font.family))
                                 fontSize: 22
-                                color: leftWidgetSlotMouse.containsMouse ? Color.accent : Color.composed("popups.text", "popups.text-alpha", Color.foreground, 0.95)
+                                color: leftWidgetSlotMouse.containsMouse ? Commons.Color.accent : Commons.Color.composed("popups.text", "popups.text-alpha", Commons.Color.foreground, 0.95)
                                 Behavior on color { ColorAnimation { duration: 120 } }
                             }
 
@@ -3043,6 +3317,18 @@ Item {
                                     }
                                 }
                             }
+                            Loader {
+                                id: leftWidgetCompLoader
+                                anchors.fill: parent
+                                opacity: 0.0
+                                active: leftWidgetLoader.source === "" && root.getWidgetComponent(modelData) !== null
+                                sourceComponent: active ? root.getWidgetComponent(modelData) : null
+                                onLoaded: {
+                                    if (item) {
+                                        root.configureHostedWidget(item, modelData, leftWidgetSlotRoot)
+                                    }
+                                }
+                            }
                         }
 
                         MouseArea {
@@ -3058,15 +3344,11 @@ Item {
                                     }
                                     return
                                 }
-                                if (modelData === "omarchy.apps") {
-                                    if (mouse.button === Qt.RightButton) {
-                                        Util.execDetached("omarchy-menu toggle root")
-                                    } else {
-                                        root.toggleApps()
-                                    }
+                                if (modelData === "omarchy.apps" || modelData === "omarchy.menu") {
+                                    root.handleWidgetSlotClick(modelData, mouse)
                                     return
                                 }
-                                var target = leftWidgetLoader.item
+                                var target = leftWidgetLoader.item || leftWidgetCompLoader.item
                                 if (target) {
                                     root.configureHostedWidget(target, modelData, leftWidgetSlotRoot)
                                     if (mouse.button === Qt.RightButton) {
@@ -3132,7 +3414,7 @@ Item {
                         width: root.isVertical ? (root.slotSize - 18) : 1.5
                         height: root.isVertical ? 1.5 : (root.slotSize - 18)
                         radius: 0.75
-                        color: Color.composed("popups.border", "popups.border-alpha", Color.border, 0.45)
+                        color: Commons.Color.composed("popups.border", "popups.border-alpha", Commons.Color.border, 0.45)
                     }
                 }
 
@@ -3280,7 +3562,7 @@ Item {
                         width: root.isVertical ? (root.slotSize - 18) : 1.5
                         height: root.isVertical ? 1.5 : (root.slotSize - 18)
                         radius: 0.75
-                        color: Color.composed("popups.border", "popups.border-alpha", Color.border, 0.45)
+                        color: Commons.Color.composed("popups.border", "popups.border-alpha", Commons.Color.border, 0.45)
                     }
                 }
 
@@ -3319,7 +3601,7 @@ Item {
                                 font.family: Style.font.family
                                 font.pixelSize: 12
                                 font.weight: Font.Medium
-                                color: rightWidgetSlotMouse.containsMouse ? Color.accent : Color.composed("popups.text", "popups.text-alpha", Color.foreground, 0.95)
+                                color: rightWidgetSlotMouse.containsMouse ? Commons.Color.accent : Commons.Color.composed("popups.text", "popups.text-alpha", Commons.Color.foreground, 0.95)
                                 renderType: Text.CurveRendering
                                 font.hintingPreference: Font.PreferNoHinting
                                 Behavior on color { ColorAnimation { duration: 120 } }
@@ -3342,7 +3624,7 @@ Item {
                                         font.family: Style.font.family
                                         font.pixelSize: modelData.length > 3 ? 9 : 10
                                         font.weight: Font.Medium
-                                        color: rightWidgetSlotMouse.containsMouse ? Color.accent : Color.composed("popups.text", "popups.text-alpha", Color.foreground, 0.95)
+                                        color: rightWidgetSlotMouse.containsMouse ? Commons.Color.accent : Commons.Color.composed("popups.text", "popups.text-alpha", Commons.Color.foreground, 0.95)
                                         renderType: Text.CurveRendering
                                         font.hintingPreference: Font.PreferNoHinting
                                     }
@@ -3362,13 +3644,13 @@ Item {
                                     var _sm = root.pipewireSourceMuted
                                     var _bp = root.upowerBatteryPercentage
                                     var _bs = root.upowerBatteryState
-                                    var it = rightWidgetLoader.item
+                                    var it = rightWidgetLoader.item || rightWidgetCompLoader.item
                                     var _ic = it ? (it.icon || it.displayText || it.playIcon || "") : ""
                                     return root.getWidgetIcon(modelData, it)
                                 }
-                                fontFamily: (rightWidgetLoader.item && rightWidgetLoader.item.fontFamily) ? rightWidgetLoader.item.fontFamily : ((rightWidgetLoader.item && rightWidgetLoader.item.font && rightWidgetLoader.item.font.family) ? rightWidgetLoader.item.font.family : Style.font.family)
+                                fontFamily: (modelData === "omarchy.menu") ? "omarchy" : ((rightWidgetLoader.item && rightWidgetLoader.item.fontFamily) ? rightWidgetLoader.item.fontFamily : ((rightWidgetLoader.item && rightWidgetLoader.item.font && rightWidgetLoader.item.font.family) ? rightWidgetLoader.item.font.family : Style.font.family))
                                 fontSize: 22
-                                color: rightWidgetSlotMouse.containsMouse ? Color.accent : Color.composed("popups.text", "popups.text-alpha", Color.foreground, 0.95)
+                                color: rightWidgetSlotMouse.containsMouse ? Commons.Color.accent : Commons.Color.composed("popups.text", "popups.text-alpha", Commons.Color.foreground, 0.95)
                                 Behavior on color { ColorAnimation { duration: 120 } }
                             }
 
@@ -3391,6 +3673,18 @@ Item {
                                     }
                                 }
                             }
+                            Loader {
+                                id: rightWidgetCompLoader
+                                anchors.fill: parent
+                                opacity: 0.0
+                                active: rightWidgetLoader.source === "" && root.getWidgetComponent(modelData) !== null
+                                sourceComponent: active ? root.getWidgetComponent(modelData) : null
+                                onLoaded: {
+                                    if (item) {
+                                        root.configureHostedWidget(item, modelData, rightWidgetSlotRoot)
+                                    }
+                                }
+                            }
                         }
 
                         MouseArea {
@@ -3406,15 +3700,11 @@ Item {
                                     }
                                     return
                                 }
-                                if (modelData === "omarchy.apps") {
-                                    if (mouse.button === Qt.RightButton) {
-                                        Util.execDetached("omarchy-menu toggle root")
-                                    } else {
-                                        root.toggleApps()
-                                    }
+                                if (modelData === "omarchy.apps" || modelData === "omarchy.menu") {
+                                    root.handleWidgetSlotClick(modelData, mouse)
                                     return
                                 }
-                                var target = rightWidgetLoader.item
+                                var target = rightWidgetLoader.item || rightWidgetCompLoader.item
                                 if (target) {
                                     root.configureHostedWidget(target, modelData, rightWidgetSlotRoot)
                                     if (mouse.button === Qt.RightButton) {
@@ -3568,6 +3858,7 @@ Item {
         root: root
         dockWindow: root.dockWindow
         shell: root.shell
+        barWidgetRegistry: root.barWidgetRegistry
     }
 
     // 5. Autohide Edge Trigger — thin invisible strip at screen edge, activates dock reveal
@@ -3585,6 +3876,7 @@ Item {
                          && (root.visibilityMode === "hover" || root.visibilityMode === "hybrid")
                          && root.shouldSlideOut
                          && root.screenShowsDock(modelData)
+                         && !root.fullscreenHidesDock(modelData)
 
                 WlrLayershell.namespace: "omarchy-dock-edge"
                 // The reveal trigger only exists while autohide is on, and it

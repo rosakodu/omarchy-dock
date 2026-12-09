@@ -14,6 +14,10 @@ TestCase {
         compare(DockSettings.normalize({ suppressSystemDock: false }).suppressSystemDock, false)
         compare(DockSettings.normalize({ suppressSystemDock: "false" }).suppressSystemDock, false)
         compare(settings.borderMode, "always")
+        compare(settings.hideOnFullscreen, false)
+        compare(DockSettings.normalize({ hideOnFullscreen: true }).hideOnFullscreen, true)
+        compare(DockSettings.normalize({ hideOnFullscreen: "true" }).hideOnFullscreen, true)
+        compare(DockSettings.normalize({ hideOnFullscreen: "nope" }).hideOnFullscreen, false)
     }
 
     function test_borderModeNormalization_data() {

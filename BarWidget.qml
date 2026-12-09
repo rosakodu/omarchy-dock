@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "DockSettings.js" as DockSettings
 import "components"
@@ -12,6 +13,8 @@ import "components"
 BarWidget {
   id: root
   moduleName: "rosakodu.dock"
+  readonly property bool isVerticalBar: !!(root.vertical)
+  readonly property int effectiveBarSize: root.barSize > 0 ? root.barSize : 32
 
   property string settingsPath: Quickshell.env("HOME") + "/.config/omarchy/dock-settings.json"
   property bool dockEnabled: true
@@ -21,6 +24,7 @@ BarWidget {
   property string visibleWorkspace: "all"
   property bool showFolderTitles: true
   property bool showBadges: true
+  property bool hideOnFullscreen: false
   property bool widgetsEnabled: true
   property bool suppressSystemDock: true
   property string borderMode: DockSettings.BORDER_ALWAYS
@@ -90,6 +94,7 @@ BarWidget {
         if (s && s.showBadges !== undefined) {
           root.showBadges = (s.showBadges === true)
         }
+        root.hideOnFullscreen = DockSettings.normalizeHideOnFullscreen(s ? s.hideOnFullscreen : false)
         if (s && s.widgetsEnabled !== undefined) {
           root.widgetsEnabled = (s.widgetsEnabled === true)
         }
@@ -134,6 +139,7 @@ BarWidget {
     s.visibleWorkspace = root.visibleWorkspace
     s.showFolderTitles = root.showFolderTitles
     s.showBadges = root.showBadges
+    s.hideOnFullscreen = root.hideOnFullscreen
     s.widgetsEnabled = root.widgetsEnabled
     s.suppressSystemDock = root.suppressSystemDock
     s.borderMode = root.borderMode
@@ -267,6 +273,14 @@ BarWidget {
     }
   }
 
+  function setHideOnFullscreen(val) {
+    root.hideOnFullscreen = val
+    saveSettings()
+    if (root.bar && typeof root.bar.run === "function") {
+      root.bar.run("omarchy-shell rosakodu.dock setHideOnFullscreen " + (val ? "true" : "false"))
+    }
+  }
+
   function setShowBadges(val) {
     root.showBadges = val
     saveSettings()
@@ -336,7 +350,7 @@ BarWidget {
     centerOnBar: true
     contentWidth: (Style && typeof Style.space === "function") ? Style.space(410) : 410
     contentHeight: settingsWindow.fittedContentHeight(cardColumn.implicitHeight + 6)
-    borderSpec: Border.localOrSurfaceSpec("popups", "border", Color.accent, Color.accent, Math.max(1, Style.space(2)))
+    borderSpec: Border.localOrSurfaceSpec("popups", "border", Commons.Color.accent, Commons.Color.accent, Math.max(1, Style.space(2)))
 
     ColumnLayout {
       id: cardColumn
@@ -358,7 +372,7 @@ BarWidget {
             text: "⚙"
             fontFamily: Style.font.family
             fontSize: 14
-            color: Color.accent
+            color: Commons.Color.accent
           }
 
           Text {
@@ -367,7 +381,7 @@ BarWidget {
             font.family: Style.font.family
             font.pixelSize: 13
             font.bold: true
-            color: Color.popups.text
+            color: Commons.Color.popups.text
             Layout.fillWidth: true
           }
         }
@@ -376,7 +390,7 @@ BarWidget {
         Rectangle {
           Layout.fillWidth: true
           height: 1
-          color: Color.composed("popups.border", "popups.border-alpha", Color.border, 0.35)
+          color: Commons.Color.composed("popups.border", "popups.border-alpha", Commons.Color.border, 0.35)
         }
 
         // 1. Enable dock toggle row
@@ -385,7 +399,7 @@ BarWidget {
           Layout.fillWidth: true
           height: 42
           radius: 8
-          color: toggleDockEnabledMouse.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : "transparent"
+          color: toggleDockEnabledMouse.containsMouse ? Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : "transparent"
           Behavior on color { ColorAnimation { duration: 120 } }
 
           RowLayout {
@@ -406,7 +420,7 @@ BarWidget {
                 font.family: Style.font.family
                 font.pixelSize: 12
                 font.bold: true
-                color: Color.popups.text
+                color: Commons.Color.popups.text
                 elide: Text.ElideRight
               }
 
@@ -416,7 +430,7 @@ BarWidget {
                 textFormat: Text.PlainText
                 font.family: Style.font.family
                 font.pixelSize: 10
-                color: Color.muted
+                color: Commons.Color.muted
                 elide: Text.ElideRight
               }
             }
@@ -432,7 +446,7 @@ BarWidget {
               width: 36
               height: 20
               radius: 10
-              color: root.dockEnabled ? Color.accent : Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.25)
+              color: root.dockEnabled ? Commons.Color.accent : Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.25)
               Behavior on color { ColorAnimation { duration: 180 } }
 
               Rectangle {
@@ -442,7 +456,7 @@ BarWidget {
                 radius: 7
                 anchors.verticalCenter: parent.verticalCenter
                 x: root.dockEnabled ? (switchDockEnabledTrack.width - width - 3) : 3
-                color: root.dockEnabled ? Color.background : Color.popups.text
+                color: root.dockEnabled ? Commons.Color.background : Commons.Color.popups.text
                 Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
               }
             }
@@ -474,7 +488,7 @@ BarWidget {
           Layout.fillWidth: true
           height: 42
           radius: 8
-          color: toggleMouse.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : "transparent"
+          color: toggleMouse.containsMouse ? Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : "transparent"
           Behavior on color { ColorAnimation { duration: 120 } }
 
           readonly property bool active: root.dockEnabled && (root.visibilityMode === "hover" || root.visibilityMode === "hybrid")
@@ -497,7 +511,7 @@ BarWidget {
                 font.family: Style.font.family
                 font.pixelSize: 12
                 font.bold: true
-                color: Color.popups.text
+                color: Commons.Color.popups.text
                 elide: Text.ElideRight
               }
 
@@ -507,7 +521,7 @@ BarWidget {
                 textFormat: Text.PlainText
                 font.family: Style.font.family
                 font.pixelSize: 10
-                color: Color.muted
+                color: Commons.Color.muted
                 elide: Text.ElideRight
               }
             }
@@ -522,7 +536,7 @@ BarWidget {
               width: 36
               height: 20
               radius: 10
-              color: autohideRow.active ? Color.accent : Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.25)
+              color: autohideRow.active ? Commons.Color.accent : Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.25)
               Behavior on color { ColorAnimation { duration: 180 } }
 
               Rectangle {
@@ -532,7 +546,7 @@ BarWidget {
                 radius: 7
                 anchors.verticalCenter: parent.verticalCenter
                 x: autohideRow.active ? (switchTrack.width - width - 3) : 3
-                color: autohideRow.active ? Color.background : Color.popups.text
+                color: autohideRow.active ? Commons.Color.background : Commons.Color.popups.text
                 Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
               }
             }
@@ -555,7 +569,7 @@ BarWidget {
           Layout.fillWidth: true
           height: 42
           radius: 8
-          color: toggleKeybindMouse.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : "transparent"
+          color: toggleKeybindMouse.containsMouse ? Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : "transparent"
           Behavior on color { ColorAnimation { duration: 120 } }
 
           readonly property bool active: root.dockEnabled && (root.visibilityMode === "keybind" || root.visibilityMode === "hybrid")
@@ -578,7 +592,7 @@ BarWidget {
                 font.family: Style.font.family
                 font.pixelSize: 12
                 font.bold: true
-                color: Color.popups.text
+                color: Commons.Color.popups.text
                 elide: Text.ElideRight
               }
 
@@ -588,7 +602,7 @@ BarWidget {
                 textFormat: Text.PlainText
                 font.family: Style.font.family
                 font.pixelSize: 10
-                color: Color.muted
+                color: Commons.Color.muted
                 elide: Text.ElideRight
               }
             }
@@ -603,7 +617,7 @@ BarWidget {
               width: 36
               height: 20
               radius: 10
-              color: keybindRow.active ? Color.accent : Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.25)
+              color: keybindRow.active ? Commons.Color.accent : Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.25)
               Behavior on color { ColorAnimation { duration: 180 } }
 
               Rectangle {
@@ -613,7 +627,7 @@ BarWidget {
                 radius: 7
                 anchors.verticalCenter: parent.verticalCenter
                 x: keybindRow.active ? (switchKeybindTrack.width - width - 3) : 3
-                color: keybindRow.active ? Color.background : Color.popups.text
+                color: keybindRow.active ? Commons.Color.background : Commons.Color.popups.text
                 Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
               }
             }
@@ -653,7 +667,7 @@ BarWidget {
             font.family: Style.font.family
             font.pixelSize: 10
             font.bold: true
-            color: Color.popups.text
+            color: Commons.Color.popups.text
             elide: Text.ElideRight
           }
 
@@ -664,9 +678,9 @@ BarWidget {
             Layout.minimumHeight: 44
             Layout.maximumHeight: 44
             radius: 6
-            color: cmdMouse.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : Color.composed("popups.border", "popups.border-alpha", Color.border, 0.25)
+            color: cmdMouse.containsMouse ? Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : Commons.Color.composed("popups.border", "popups.border-alpha", Commons.Color.border, 0.25)
             border.width: 1
-            border.color: cmdMouse.containsMouse ? Color.accent : Color.composed("popups.border", "popups.border-alpha", Color.border, 0.4)
+            border.color: cmdMouse.containsMouse ? Commons.Color.accent : Commons.Color.composed("popups.border", "popups.border-alpha", Commons.Color.border, 0.4)
             Behavior on color { ColorAnimation { duration: 120 } }
 
             property bool copied: false
@@ -693,7 +707,7 @@ BarWidget {
                 font.pixelSize: !cmdPill.copied ? 9 : 10
                 lineHeight: 1.18
                 font.bold: cmdPill.copied
-                color: cmdPill.copied ? Color.accent : Color.popups.text
+                color: cmdPill.copied ? Commons.Color.accent : Commons.Color.popups.text
                 wrapMode: Text.Wrap
                 verticalAlignment: Text.AlignVCenter
               }
@@ -704,7 +718,7 @@ BarWidget {
                 text: cmdPill.copied ? "󰄬" : "󰆏"
                 fontFamily: Style.font.family
                 fontSize: 11
-                color: cmdPill.copied ? Color.accent : Color.muted
+                color: cmdPill.copied ? Commons.Color.accent : Commons.Color.muted
               }
             }
 
@@ -735,7 +749,7 @@ BarWidget {
           Layout.fillWidth: true
           height: 42
           radius: 8
-          color: toggleOverlayMouse.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : "transparent"
+          color: toggleOverlayMouse.containsMouse ? Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : "transparent"
           Behavior on color { ColorAnimation { duration: 120 } }
 
           RowLayout {
@@ -756,7 +770,7 @@ BarWidget {
                 font.family: Style.font.family
                 font.pixelSize: 12
                 font.bold: true
-                color: Color.popups.text
+                color: Commons.Color.popups.text
                 elide: Text.ElideRight
               }
 
@@ -766,7 +780,7 @@ BarWidget {
                 textFormat: Text.PlainText
                 font.family: Style.font.family
                 font.pixelSize: 10
-                color: Color.muted
+                color: Commons.Color.muted
                 elide: Text.ElideRight
               }
             }
@@ -780,7 +794,7 @@ BarWidget {
               width: 36
               height: 20
               radius: 10
-              color: root.overlayMode ? Color.accent : Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.25)
+              color: root.overlayMode ? Commons.Color.accent : Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.25)
               Behavior on color { ColorAnimation { duration: 180 } }
 
               Rectangle {
@@ -790,7 +804,7 @@ BarWidget {
                 radius: 7
                 anchors.verticalCenter: parent.verticalCenter
                 x: root.overlayMode ? (switchOverlayTrack.width - width - 3) : 3
-                color: root.overlayMode ? Color.background : Color.popups.text
+                color: root.overlayMode ? Commons.Color.background : Commons.Color.popups.text
                 Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
               }
             }
@@ -863,7 +877,7 @@ BarWidget {
           Layout.fillWidth: true
           height: 42
           radius: 8
-          color: toggleBadgesMouse.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : "transparent"
+          color: toggleBadgesMouse.containsMouse ? Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : "transparent"
           Behavior on color { ColorAnimation { duration: 120 } }
 
           RowLayout {
@@ -884,7 +898,7 @@ BarWidget {
                 font.family: Style.font.family
                 font.pixelSize: 12
                 font.bold: true
-                color: Color.popups.text
+                color: Commons.Color.popups.text
                 elide: Text.ElideRight
               }
 
@@ -894,7 +908,7 @@ BarWidget {
                 textFormat: Text.PlainText
                 font.family: Style.font.family
                 font.pixelSize: 10
-                color: Color.muted
+                color: Commons.Color.muted
                 elide: Text.ElideRight
               }
             }
@@ -908,7 +922,7 @@ BarWidget {
               width: 36
               height: 20
               radius: 10
-              color: root.showBadges ? Color.accent : Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.25)
+              color: root.showBadges ? Commons.Color.accent : Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.25)
               Behavior on color { ColorAnimation { duration: 180 } }
 
               Rectangle {
@@ -918,7 +932,7 @@ BarWidget {
                 radius: 7
                 anchors.verticalCenter: parent.verticalCenter
                 x: root.showBadges ? (switchBadgesTrack.width - width - 3) : 3
-                color: root.showBadges ? Color.background : Color.popups.text
+                color: root.showBadges ? Commons.Color.background : Commons.Color.popups.text
                 Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
               }
             }
@@ -935,13 +949,91 @@ BarWidget {
           }
         }
 
+        // Toggle Hide Over Fullscreen Row
+        Rectangle {
+          id: fullscreenRow
+          Layout.fillWidth: true
+          height: 42
+          radius: 8
+          color: toggleFullscreenMouse.containsMouse ? Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : "transparent"
+          Behavior on color { ColorAnimation { duration: 120 } }
+
+          RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 10
+            anchors.rightMargin: 10
+            spacing: 8
+
+            ColumnLayout {
+              Layout.fillWidth: true
+              Layout.alignment: Qt.AlignVCenter
+              spacing: 1
+
+              Text {
+                Layout.fillWidth: true
+                text: strings.t("dock.hideOnFullscreen")
+                textFormat: Text.PlainText
+                font.family: Style.font.family
+                font.pixelSize: 12
+                font.bold: true
+                color: Commons.Color.popups.text
+                elide: Text.ElideRight
+              }
+
+              Text {
+                Layout.fillWidth: true
+                text: strings.t("dock.hideOnFullscreenDesc")
+                textFormat: Text.PlainText
+                font.family: Style.font.family
+                font.pixelSize: 10
+                color: Commons.Color.muted
+                elide: Text.ElideRight
+              }
+            }
+
+            // Custom Smooth Toggle Switch
+            Rectangle {
+              id: switchFullscreenTrack
+              Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+              Layout.preferredWidth: 36
+              Layout.preferredHeight: 20
+              width: 36
+              height: 20
+              radius: 10
+              color: root.hideOnFullscreen ? Commons.Color.accent : Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.25)
+              Behavior on color { ColorAnimation { duration: 180 } }
+
+              Rectangle {
+                id: switchFullscreenThumb
+                width: 14
+                height: 14
+                radius: 7
+                anchors.verticalCenter: parent.verticalCenter
+                x: root.hideOnFullscreen ? (switchFullscreenTrack.width - width - 3) : 3
+                color: root.hideOnFullscreen ? Commons.Color.background : Commons.Color.popups.text
+                Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+              }
+            }
+          }
+
+          MouseArea {
+            id: toggleFullscreenMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+              root.setHideOnFullscreen(!root.hideOnFullscreen)
+            }
+          }
+        }
+
         // Toggle Widgets in Dock Row
         Rectangle {
           id: widgetsRow
           Layout.fillWidth: true
           height: 42
           radius: 8
-          color: toggleWidgetsMouse.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : "transparent"
+          color: toggleWidgetsMouse.containsMouse ? Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : "transparent"
           Behavior on color { ColorAnimation { duration: 120 } }
 
           RowLayout {
@@ -962,7 +1054,7 @@ BarWidget {
                 font.family: Style.font.family
                 font.pixelSize: 12
                 font.bold: true
-                color: Color.popups.text
+                color: Commons.Color.popups.text
                 elide: Text.ElideRight
               }
 
@@ -972,7 +1064,7 @@ BarWidget {
                 textFormat: Text.PlainText
                 font.family: Style.font.family
                 font.pixelSize: 10
-                color: Color.muted
+                color: Commons.Color.muted
                 elide: Text.ElideRight
               }
             }
@@ -986,7 +1078,7 @@ BarWidget {
               width: 36
               height: 20
               radius: 10
-              color: root.widgetsEnabled ? Color.accent : Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.25)
+              color: root.widgetsEnabled ? Commons.Color.accent : Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.25)
               Behavior on color { ColorAnimation { duration: 180 } }
 
               Rectangle {
@@ -996,7 +1088,7 @@ BarWidget {
                 radius: 7
                 anchors.verticalCenter: parent.verticalCenter
                 x: root.widgetsEnabled ? (switchWidgetsTrack.width - width - 3) : 3
-                color: root.widgetsEnabled ? Color.background : Color.popups.text
+                color: root.widgetsEnabled ? Commons.Color.background : Commons.Color.popups.text
                 Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
               }
             }
@@ -1021,9 +1113,9 @@ BarWidget {
           radius: 8
           opacity: root.widgetsEnabled ? 1.0 : 0.4
           enabled: root.widgetsEnabled
-          color: configureWidgetsMouse.containsMouse ? Color.composed("accent", "accent-alpha", Color.accent, 0.2) : Color.composed("popups.text", "popups.text-alpha", Color.foreground, 0.08)
+          color: configureWidgetsMouse.containsMouse ? Commons.Color.composed("accent", "accent-alpha", Commons.Color.accent, 0.2) : Commons.Color.composed("popups.text", "popups.text-alpha", Commons.Color.foreground, 0.08)
           border.width: 1
-          border.color: configureWidgetsMouse.containsMouse ? Color.accent : "transparent"
+          border.color: configureWidgetsMouse.containsMouse ? Commons.Color.accent : "transparent"
           Behavior on color { ColorAnimation { duration: 120 } }
           Behavior on border.color { ColorAnimation { duration: 120 } }
           Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
@@ -1035,7 +1127,7 @@ BarWidget {
             font.family: Style.font.family
             font.pixelSize: 11
             font.bold: true
-            color: configureWidgetsMouse.containsMouse ? Color.accent : Color.popups.text
+            color: configureWidgetsMouse.containsMouse ? Commons.Color.accent : Commons.Color.popups.text
             renderType: Text.CurveRendering
             font.hintingPreference: Font.PreferNoHinting
             Behavior on color { ColorAnimation { duration: 120 } }
@@ -1065,9 +1157,9 @@ BarWidget {
         Rectangle {
           id: suppressSystemDockRow
           Layout.fillWidth: true
-          height: 42
+          height: 36
           radius: 8
-          color: toggleSuppressMouse.containsMouse ? Style.hoverFillFor(Color.popups.text, Color.accent) : "transparent"
+          color: toggleSuppressMouse.containsMouse ? Style.hoverFillFor(Commons.Color.popups.text, Commons.Color.accent) : "transparent"
           Behavior on color { ColorAnimation { duration: 120 } }
 
           RowLayout {
@@ -1076,31 +1168,16 @@ BarWidget {
             anchors.rightMargin: 10
             spacing: 8
 
-            ColumnLayout {
+            Text {
               Layout.fillWidth: true
               Layout.alignment: Qt.AlignVCenter
-              spacing: 1
-
-              Text {
-                Layout.fillWidth: true
-                text: strings.t("dock.suppressSystemDock")
-                textFormat: Text.PlainText
-                font.family: Style.font.family
-                font.pixelSize: 12
-                font.bold: true
-                color: Color.popups.text
-                elide: Text.ElideRight
-              }
-
-              Text {
-                Layout.fillWidth: true
-                text: strings.t("dock.suppressSystemDockDesc")
-                textFormat: Text.PlainText
-                font.family: Style.font.family
-                font.pixelSize: 10
-                color: Color.muted
-                elide: Text.ElideRight
-              }
+              text: strings.t("dock.suppressSystemDock")
+              textFormat: Text.PlainText
+              font.family: Style.font.family
+              font.pixelSize: 12
+              font.bold: true
+              color: Commons.Color.popups.text
+              elide: Text.ElideRight
             }
 
             Rectangle {
@@ -1111,7 +1188,7 @@ BarWidget {
               width: 36
               height: 20
               radius: 10
-              color: root.suppressSystemDock ? Color.accent : Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.25)
+              color: root.suppressSystemDock ? Commons.Color.accent : Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.25)
               Behavior on color { ColorAnimation { duration: 180 } }
 
               Rectangle {
@@ -1121,7 +1198,7 @@ BarWidget {
                 radius: 7
                 anchors.verticalCenter: parent.verticalCenter
                 x: root.suppressSystemDock ? (switchSuppressTrack.width - width - 3) : 3
-                color: root.suppressSystemDock ? Color.background : Color.popups.text
+                color: root.suppressSystemDock ? Commons.Color.background : Commons.Color.popups.text
                 Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
               }
             }
@@ -1144,9 +1221,9 @@ BarWidget {
           Layout.fillWidth: true
           Layout.preferredHeight: 38
           radius: 8
-          color: importOmarchyPinsMouse.containsMouse ? Color.composed("accent", "accent-alpha", Color.accent, 0.2) : Color.composed("popups.text", "popups.text-alpha", Color.foreground, 0.08)
+          color: importOmarchyPinsMouse.containsMouse ? Commons.Color.composed("accent", "accent-alpha", Commons.Color.accent, 0.2) : Commons.Color.composed("popups.text", "popups.text-alpha", Commons.Color.foreground, 0.08)
           border.width: 1
-          border.color: importOmarchyPinsMouse.containsMouse ? Color.accent : "transparent"
+          border.color: importOmarchyPinsMouse.containsMouse ? Commons.Color.accent : "transparent"
           Behavior on color { ColorAnimation { duration: 120 } }
           Behavior on border.color { ColorAnimation { duration: 120 } }
 
@@ -1157,7 +1234,7 @@ BarWidget {
             font.family: Style.font.family
             font.pixelSize: 11
             font.bold: true
-            color: importOmarchyPinsMouse.containsMouse ? Color.accent : Color.popups.text
+            color: importOmarchyPinsMouse.containsMouse ? Commons.Color.accent : Commons.Color.popups.text
             renderType: Text.CurveRendering
             font.hintingPreference: Font.PreferNoHinting
             Behavior on color { ColorAnimation { duration: 120 } }

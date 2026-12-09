@@ -19,6 +19,8 @@
   "dock.borderNone": "Verborgen",
   "dock.badges": "Meldingsbadges",
   "dock.badgesDesc": "Ongelezen teller op app-pictogrammen",
+  "dock.hideOnFullscreen": "Verbergen bij volledig scherm",
+  "dock.hideOnFullscreenDesc": "Niet tonen boven apps en games op volledig scherm",
   "dock.widgets": "Dock-widgets",
   "dock.widgetsDesc": "App-menu en paneelwidgets integreren",
   "dock.configureWidgets": "Dock-widgets configureren",
@@ -79,5 +81,12 @@
   "folder.photos": "Foto's",
   "folder.notes": "Notities en documenten",
   "folder.ai": "AI-tools",
-  "folder.maps": "Kaarten"
+  "folder.maps": "Kaarten",
+  "widget.elsewhen": "Elsewhen",
+  "widget.system-update": "Omarchy update",
+  "widget.media": "Media",
+  "widget.camera": "Camera",
+  "widget.mv7plus": "Shure MV7+",
+  "widget.tray": "System tray",
+  "widget.menu": "Omarchy menu"
 }

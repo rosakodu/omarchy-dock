@@ -65,6 +65,10 @@ function borderVisible(borderMode, hovered) {
     return true
 }
 
+function normalizeHideOnFullscreen(value) {
+    return value === true || value === "true" || value === 1 || value === "1"
+}
+
 function normalize(raw) {
     var settings = raw && typeof raw === "object" ? raw : {}
     return {
@@ -72,6 +76,7 @@ function normalize(raw) {
         overlayMode: normalizeOverlayMode(settings.overlayMode, settings.spaceMode),
         visibleWorkspace: normalizeVisibleWorkspace(settings.visibleWorkspace),
         suppressSystemDock: normalizeSuppressSystemDock(settings.suppressSystemDock),
+        hideOnFullscreen: normalizeHideOnFullscreen(settings.hideOnFullscreen),
         borderMode: normalizeBorderMode(settings.borderMode)
     }
 }

@@ -19,6 +19,8 @@
   "dock.borderNone": "پنهان",
   "dock.badges": "نشان‌های اعلان",
   "dock.badgesDesc": "شمارندهٔ خوانده‌نشده روی نماد برنامه‌ها",
+  "dock.hideOnFullscreen": "پنهان در حالت تمام‌صفحه",
+  "dock.hideOnFullscreenDesc": "روی برنامه‌ها و بازی‌های تمام‌صفحه نمایش داده نشود",
   "dock.widgets": "ابزارک‌های داک",
   "dock.widgetsDesc": "ادغام منوی برنامه و ابزارک‌های نوار",
   "dock.configureWidgets": "پیکربندی ابزارک‌های داک",
@@ -79,5 +81,12 @@
   "folder.photos": "عکس‌ها",
   "folder.notes": "یادداشت‌ها و اسناد",
   "folder.ai": "ابزارهای هوش مصنوعی",
-  "folder.maps": "نقشه‌ها"
+  "folder.maps": "نقشه‌ها",
+  "widget.elsewhen": "Elsewhen",
+  "widget.system-update": "Omarchy update",
+  "widget.media": "Media",
+  "widget.camera": "Camera",
+  "widget.mv7plus": "Shure MV7+",
+  "widget.tray": "System tray",
+  "widget.menu": "Omarchy menu"
 }

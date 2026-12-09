@@ -19,6 +19,8 @@
   "dock.borderNone": "隐藏",
   "dock.badges": "通知标记",
   "dock.badgesDesc": "在应用图标上显示未读计数",
+  "dock.hideOnFullscreen": "全屏时隐藏",
+  "dock.hideOnFullscreenDesc": "不在全屏应用和游戏上方显示",
   "dock.widgets": "程序坞小组件",
   "dock.widgetsDesc": "集成应用菜单和状态栏小组件",
   "dock.configureWidgets": "配置程序坞小组件",
@@ -78,5 +80,12 @@
   "folder.photos": "照片",
   "folder.notes": "笔记与文档",
   "folder.ai": "AI 工具",
-  "folder.maps": "地图"
+  "folder.maps": "地图",
+  "widget.elsewhen": "Elsewhen",
+  "widget.system-update": "Omarchy update",
+  "widget.media": "Media",
+  "widget.camera": "Camera",
+  "widget.mv7plus": "Shure MV7+",
+  "widget.tray": "System tray",
+  "widget.menu": "Omarchy menu"
 }

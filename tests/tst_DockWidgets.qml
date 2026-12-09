@@ -78,4 +78,41 @@ TestCase {
         compare(layout.leftWidgets, ["omarchy.apps"]);
         compare(layout.rightWidgets, ["silvaio.gamemode"]);
     }
+
+    function test_centerEndWidgetRemovedAndRestoredWithoutDuplicate() {
+        var fakeConfig = {
+            bar: {
+                layout: {
+                    left: [{ id: "omarchy.menu" }],
+                    centerBegin: [{ id: "omarchy.indicators" }],
+                    center: [{ id: "omarchy.clock" }],
+                    centerEnd: [{ id: "omarchy.elsewhen" }, { id: "omarchy.weather" }, { id: "omarchy.system-update" }],
+                    right: [{ id: "omarchy.audio" }]
+                }
+            },
+            plugins: []
+        };
+        var fakeShell = {
+            mutateShellConfig: function(fn) {
+                fn(fakeConfig);
+                return true;
+            }
+        };
+
+        var saved = {};
+        // 1. Add weather to dock: must disappear from centerEnd
+        saved = DockWidgets.switchDockWidgetInBar(fakeShell, "omarchy.weather", [], saved, null);
+
+        compare(fakeConfig.bar.layout.centerEnd.length, 2);
+        compare(fakeConfig.bar.layout.center.length, 1);
+        compare(saved["omarchy.weather"].region, "centerEnd");
+        compare(saved["omarchy.weather"].index, 1);
+
+        // 2. Remove weather from dock: must return to centerEnd without duplicating in center
+        saved = DockWidgets.switchDockWidgetInBar(fakeShell, "", ["omarchy.weather"], saved, null);
+
+        compare(fakeConfig.bar.layout.center.length, 1);
+        compare(fakeConfig.bar.layout.centerEnd.length, 3);
+        compare(fakeConfig.bar.layout.centerEnd[1].id, "omarchy.weather");
+    }
 }

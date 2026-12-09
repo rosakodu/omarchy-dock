@@ -618,6 +618,36 @@ TestCase {
         compare(items[0].exec, "/home/user/chrome-app personal --app=\"https://www.amazon.ca/\"")
     }
 
+    function test_chromeAppIdShortcutLeavesBrowserWindowsAlone() {
+        // A web app installed from Chrome gets a desktop entry that runs the
+        // browser binary with --app-id; plain Chrome windows must stay on the
+        // Chrome item instead of being grouped under that web app.
+        var appId = "hnpfjngllnobngcgfapefoaidbinmjnm"
+        var chromeEntry = { id: "google-chrome.desktop", name: "Google Chrome", exec: "/usr/bin/google-chrome-stable %U", icon: "google-chrome" }
+        var pwaEntry = {
+            id: "chrome-" + appId + "-Default.desktop",
+            name: "WhatsApp Web",
+            exec: "/opt/google/chrome/google-chrome --profile-directory=Default --app-id=" + appId,
+            icon: "chrome-" + appId + "-Default"
+        }
+        var entries = [pwaEntry, chromeEntry]
+        var chromeTop = { appId: "google-chrome", title: "New Tab - Google Chrome", address: "0x1" }
+        var pwaTop = { appId: "chrome-" + appId + "-Default", title: "WhatsApp", address: "0x2" }
+
+        // 1. The web app item keeps its own window but not the browser's
+        compare(DockMatcher.matchToplevel(pwaTop, "chrome-" + appId + "-Default", pwaEntry, entries), true)
+        compare(DockMatcher.matchToplevel(chromeTop, "chrome-" + appId + "-Default", pwaEntry, entries), false)
+
+        // 2. With both pinned, each item gets exactly its own window
+        var pinned = ["google-chrome", "chrome-" + appId + "-Default"]
+        var items = DockMatcher.buildDockItems(pinned, [pwaTop, chromeTop], chromeTop, entries, null, {}, {}, 0, [])
+        compare(items.length, 2)
+        compare(items[0].id, "google-chrome")
+        compare(items[0].windowCount, 1)
+        compare(items[1].id, "chrome-" + appId + "-Default")
+        compare(items[1].windowCount, 1)
+    }
+
     function test_browserNeverSwallowedByWebAppLauncher() {
         var xEntry = {
             id: "X.desktop",
@@ -779,6 +809,33 @@ TestCase {
         compare(DockMatcher.toCanonical("msedge-outlook.office.com__-Default"), "outlook")
         compare(DockMatcher.toCanonical("Outlook (PWA)"), "outlook")
         compare(DockMatcher.toCanonical("Microsoft Teams"), "teams")
+    }
+
+    function test_microsoftWebAppsDoNotCrossMatch() {
+        // Test Issue #67: Web apps sharing generic domain words ("microsoft", "office", "cloud", "live")
+        // must not cross-match each other's windows.
+        var outlookTop = { appId: "chrome-outlook.office.com__-Default", title: "Mail - Outlook" }
+        var teamsTop = { appId: "chrome-teams.cloud.microsoft__-Default", title: "Microsoft Teams" }
+
+        var outlookEntry = {
+            id: "chrome-outlook.office.com__-Default.desktop",
+            name: "Microsoft Outlook",
+            icon: "ms-outlook",
+            exec: "google-chrome --app=https://outlook.office.com"
+        }
+        var teamsEntry = {
+            id: "chrome-teams.cloud.microsoft__-Default.desktop",
+            name: "Microsoft Teams",
+            icon: "ms-teams",
+            exec: "google-chrome --app=https://teams.cloud.microsoft"
+        }
+        var entries = [outlookEntry, teamsEntry]
+
+        compare(DockMatcher.matchToplevel(outlookTop, "outlook", outlookEntry, entries), true)
+        compare(DockMatcher.matchToplevel(teamsTop, "teams", teamsEntry, entries), true)
+
+        compare(DockMatcher.matchToplevel(teamsTop, "outlook", outlookEntry, entries), false)
+        compare(DockMatcher.matchToplevel(outlookTop, "teams", teamsEntry, entries), false)
     }
 }
 

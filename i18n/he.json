@@ -19,6 +19,8 @@
   "dock.borderNone": "מוסתרת",
   "dock.badges": "תגי התראות",
   "dock.badgesDesc": "מונה הודעות שלא נקראו בסמלים",
+  "dock.hideOnFullscreen": "הסתרה במסך מלא",
+  "dock.hideOnFullscreenDesc": "לא להציג מעל אפליקציות ומשחקים במסך מלא",
   "dock.widgets": "יישומוני מעגן",
   "dock.widgetsDesc": "שילוב תפריט יישומים ויישומוני סרגל",
   "dock.configureWidgets": "הגדר יישומוני מעגן",
@@ -80,5 +82,12 @@
   "folder.photos": "תמונות",
   "folder.notes": "פתקים ומסמכים",
   "folder.ai": "כלי AI",
-  "folder.maps": "מפות"
+  "folder.maps": "מפות",
+  "widget.elsewhen": "Elsewhen",
+  "widget.system-update": "Omarchy update",
+  "widget.media": "Media",
+  "widget.camera": "Camera",
+  "widget.mv7plus": "Shure MV7+",
+  "widget.tray": "System tray",
+  "widget.menu": "Omarchy menu"
 }

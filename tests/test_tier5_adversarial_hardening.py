@@ -172,7 +172,7 @@ class Tier5TrayStyleAndBorderAdversarialTest(unittest.TestCase):
     def test_glassy_border_crispness_contract(self):
         """Verify user refinement: glassy mode has 0.35 background alpha but crisp border."""
         self.assertIn('root.barStyleState === "glassy"', self.dock_content)
-        self.assertIn("Util.alpha(Color.bar.background, 0.35)", self.dock_content)
+        self.assertIn("Util.alpha(Commons.Color.bar.background, 0.35)", self.dock_content)
 
         # Border color in glassy mode must NOT be alpha-muted
         border_color_match = re.search(r'border\.color:\s*\{(.*?)\}', self.dock_content, re.DOTALL)
@@ -246,8 +246,8 @@ class Tier5SystemDockSuppressionAndPinnedFallbackTest(unittest.TestCase):
         self.assertIn("true", block)
 
     def test_pinned_cascade_defaults(self):
-        """Pinned apps cascade must include all 7 standard Omarchy default pins."""
-        expected_pins = ["org.gnome.Nautilus", "chromium", "foot", "omacalc", "omawrite", "X", "YouTube"]
+        """Pinned apps cascade must include all 8 standard Omarchy default pins."""
+        expected_pins = ["folio", "omarchy-browser", "omarchy-terminal", "omarchy-agent", "omacalc", "omawrite", "cliamp", "Game Vibes"]
         for pin in expected_pins:
             self.assertIn(pin, self.dock_content)
 

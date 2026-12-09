@@ -497,6 +497,9 @@ function getCandidates(rawIcon, icon, appId) {
             add("system-settings");
             add("preferences-desktop");
         }
+        if (clean === "org.omarchy.about") {
+            add("omarchy");
+        }
         if (clean.indexOf("about") !== -1 || clean.indexOf("info") !== -1) {
             add("help-about");
             add("help");
@@ -1166,7 +1169,10 @@ function matchToplevel(toplevel, appId, entry, desktopEntries, cachedCliApp) {
         var isZenTop = (appClassClean === "zen-browser" || appClassClean === "zen" || baseAppClass === "zen");
 
         if (cleanId === baseAppClass || cleanId === appClassClean) return true;
-        if (entry) {
+        // A web-app shortcut (Chrome --app-id / --app) runs the browser binary;
+        // that must not make plain browser windows part of the web app.
+        var bIsWebAppEntry = !!entry && /\s--app(-id)?=/.test(getEntryExec(entry).toLowerCase());
+        if (entry && !bIsWebAppEntry) {
             var bEntryId = stripDesktop(entry.id || "").toLowerCase();
             var bExec = getEntryExec(entry).toLowerCase().split(/\s+/)[0].split("/").pop();
             if (bEntryId === baseAppClass || bEntryId === appClassClean || bExec === baseAppClass || bExec === appClassClean) return true;
@@ -1299,7 +1305,7 @@ function matchToplevel(toplevel, appId, entry, desktopEntries, cachedCliApp) {
         var domParts = chromeDom.split(".");
         for (var p = 0; p < domParts.length; p++) {
             var part = domParts[p];
-            if (part.length >= 3 && part !== "com" && part !== "org" && part !== "net" && part !== "web" && part !== "app" && part !== "google" && part !== "yandex" && part !== "apple") {
+            if (part.length >= 3 && part !== "com" && part !== "org" && part !== "net" && part !== "web" && part !== "app" && part !== "google" && part !== "yandex" && part !== "apple" && part !== "microsoft" && part !== "cloud" && part !== "office" && part !== "live") {
                 var eNameTokens = entry && entry.name ? String(entry.name).toLowerCase().split(/[\s\-_\.]+/) : [];
                 var eIdTokens = entry && entry.id ? stripDesktop(entry.id).toLowerCase().split(/[\s\-_\.]+/) : [];
                 var eIconTokens = entry && entry.icon ? String(entry.icon).toLowerCase().split(/[\s\-_\.]+/) : [];

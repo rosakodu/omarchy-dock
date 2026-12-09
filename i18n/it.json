@@ -19,6 +19,8 @@
   "dock.borderNone": "Nascosto",
   "dock.badges": "Badge di notifica",
   "dock.badgesDesc": "Contatore non letti sulle icone",
+  "dock.hideOnFullscreen": "Nascondi a schermo intero",
+  "dock.hideOnFullscreenDesc": "Non mostrare sopra app e giochi a schermo intero",
   "dock.widgets": "Widget del dock",
   "dock.widgetsDesc": "Integra menu app e widget",
   "dock.configureWidgets": "Configura i widget del dock",
@@ -79,5 +81,12 @@
   "folder.photos": "Foto",
   "folder.notes": "Note e documenti",
   "folder.ai": "Strumenti IA",
-  "folder.maps": "Mappe"
+  "folder.maps": "Mappe",
+  "widget.elsewhen": "Elsewhen",
+  "widget.system-update": "Omarchy update",
+  "widget.media": "Media",
+  "widget.camera": "Camera",
+  "widget.mv7plus": "Shure MV7+",
+  "widget.tray": "System tray",
+  "widget.menu": "Omarchy menu"
 }

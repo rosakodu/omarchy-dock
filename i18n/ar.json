@@ -19,6 +19,8 @@
   "dock.borderNone": "مخفي",
   "dock.badges": "شارات الإشعارات",
   "dock.badgesDesc": "عداد غير المقروءة على أيقونات التطبيقات",
+  "dock.hideOnFullscreen": "الإخفاء في وضع ملء الشاشة",
+  "dock.hideOnFullscreenDesc": "عدم الإظهار فوق التطبيقات والألعاب بملء الشاشة",
   "dock.widgets": "عناصر واجهة Dock",
   "dock.widgetsDesc": "دمج قائمة التطبيقات وعناصر الشريط",
   "dock.configureWidgets": "تكوين عناصر واجهة Dock",
@@ -83,5 +85,12 @@
   "folder.photos": "الصور",
   "folder.notes": "الملاحظات والمستندات",
   "folder.ai": "أدوات الذكاء الاصطناعي",
-  "folder.maps": "الخرائط"
+  "folder.maps": "الخرائط",
+  "widget.elsewhen": "Elsewhen",
+  "widget.system-update": "Omarchy update",
+  "widget.media": "Media",
+  "widget.camera": "Camera",
+  "widget.mv7plus": "Shure MV7+",
+  "widget.tray": "System tray",
+  "widget.menu": "Omarchy menu"
 }

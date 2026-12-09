@@ -82,7 +82,7 @@ TestCase {
 
     // Emulation of DockPanel.qml getOmarchyDefaultPinned
     function resolveDefaultPinned(shellConfig, shellConfigFileRaw, defaultsConfig) {
-        var hardcodedDefaults = ["org.gnome.Nautilus", "chromium", "foot", "omacalc", "omawrite", "X", "YouTube"]
+        var hardcodedDefaults = ["folio", "omarchy-browser", "omarchy-terminal", "omarchy-agent", "omacalc", "omawrite", "cliamp", "Game Vibes"]
         try {
             if (shellConfig && shellConfig.dock && Array.isArray(shellConfig.dock.pinned) && shellConfig.dock.pinned.length > 0) {
                 return shellConfig.dock.pinned
@@ -216,11 +216,11 @@ TestCase {
 
         // Tier 4: hardcoded fallback
         var r4 = resolveDefaultPinned(null, null, null)
-        compare(r4.length, 7)
-        compare(r4[0], "org.gnome.Nautilus")
-        compare(r4[1], "chromium")
-        compare(r4[2], "foot")
-        compare(r4[6], "YouTube")
+        compare(r4.length, 8)
+        compare(r4[0], "folio")
+        compare(r4[1], "omarchy-browser")
+        compare(r4[2], "omarchy-terminal")
+        compare(r4[7], "Game Vibes")
     }
 
     function test_importOmarchyPins_setsDefaultPins() {

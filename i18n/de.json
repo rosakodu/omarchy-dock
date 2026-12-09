@@ -19,6 +19,8 @@
   "dock.borderNone": "Ausgeblendet",
   "dock.badges": "Benachrichtigungsabzeichen",
   "dock.badgesDesc": "Ungelesene Zähler auf App-Symbolen",
+  "dock.hideOnFullscreen": "Im Vollbild ausblenden",
+  "dock.hideOnFullscreenDesc": "Nicht über Vollbild-Apps und -Spielen einblenden",
   "dock.widgets": "Dock-Widgets",
   "dock.widgetsDesc": "App-Menü und Leisten-Widgets integrieren",
   "dock.configureWidgets": "Dock-Widgets konfigurieren",
@@ -79,5 +81,12 @@
   "folder.photos": "Fotos",
   "folder.notes": "Notizen & Dokumente",
   "folder.ai": "KI-Werkzeuge",
-  "folder.maps": "Karten"
+  "folder.maps": "Karten",
+  "widget.elsewhen": "Elsewhen",
+  "widget.system-update": "Omarchy update",
+  "widget.media": "Media",
+  "widget.camera": "Camera",
+  "widget.mv7plus": "Shure MV7+",
+  "widget.tray": "System tray",
+  "widget.menu": "Omarchy menu"
 }

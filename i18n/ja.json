@@ -19,6 +19,8 @@
   "dock.borderNone": "非表示",
   "dock.badges": "通知バッジ",
   "dock.badgesDesc": "アプリアイコンに未読数を表示",
+  "dock.hideOnFullscreen": "全画面時は隠す",
+  "dock.hideOnFullscreenDesc": "全画面のアプリやゲームの上に表示しない",
   "dock.widgets": "ドックウィジェット",
   "dock.widgetsDesc": "アプリメニューとバーウィジェットを統合",
   "dock.configureWidgets": "ドックウィジェットの設定",
@@ -78,5 +80,12 @@
   "folder.photos": "写真",
   "folder.notes": "メモとドキュメント",
   "folder.ai": "AIツール",
-  "folder.maps": "マップ"
+  "folder.maps": "マップ",
+  "widget.elsewhen": "Elsewhen",
+  "widget.system-update": "Omarchy update",
+  "widget.media": "Media",
+  "widget.camera": "Camera",
+  "widget.mv7plus": "Shure MV7+",
+  "widget.tray": "System tray",
+  "widget.menu": "Omarchy menu"
 }

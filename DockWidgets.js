@@ -1,74 +1,129 @@
 .pragma library
 
+var DEFAULT_REGIONS = {
+    "omarchy.menu": "left",
+    "omarchy.workspaces": "left",
+    "omarchy.indicators": "centerBegin",
+    "omarchy.active-window": "center",
+    "omarchy.clock": "center",
+    "omarchy.elsewhen": "centerEnd",
+    "omarchy.weather": "centerEnd",
+    "omarchy.system-update": "centerEnd",
+    "omarchy.tray": "right",
+    "omarchy.camera": "right",
+    "omarchy.mv7plus": "right",
+    "omarchy.audio": "right",
+    "omarchy.microphone": "right",
+    "omarchy.media": "right",
+    "omarchy.bluetooth": "right",
+    "omarchy.network": "right",
+    "omarchy.power": "right",
+    "omarchy.monitor": "right",
+    "omarchy.agents": "right",
+    "omarchy.tailscale": "right",
+    "omarchy.keyboard-layout": "right",
+    "omarchy.clipboard": "right",
+    "omarchy.emojis": "right",
+    "omarchy.reminders": "right",
+    "omarchy.dropbox": "right",
+    "omarchy.speedtest": "right",
+    "omarchy.disk-speedtest": "right",
+    "omarchy.wifiqr": "right"
+};
+
+var CANONICAL_SECTION_ORDERS = {
+    "left": [
+        "omarchy.menu",
+        "omarchy.workspaces"
+    ],
+    "centerBegin": [
+        "omarchy.indicators"
+    ],
+    "center": [
+        "omarchy.active-window",
+        "rosakodu.dock",
+        "omarchy.clock"
+    ],
+    "centerEnd": [
+        "omarchy.elsewhen",
+        "omarchy.weather",
+        "omarchy.system-update"
+    ],
+    "right": [
+        "omarchy.tray",
+        "omarchy.camera",
+        "omarchy.agents",
+        "glafeara.languages",
+        "omarchy.keyboard-layout",
+        "omarchy.microphone",
+        "silvaio.gamemode",
+        "lgse.sandman",
+        "omarchy.network",
+        "omarchy.bluetooth",
+        "omarchy.monitor",
+        "omarchy.mv7plus",
+        "omarchy.power",
+        "omarchy.audio",
+        "omarchy.media",
+        "omarchy.tailscale",
+        "omarchy.dropbox"
+    ]
+};
+
+function getLayoutRegions(config) {
+    var regions = ["left", "centerBegin", "center", "centerEnd", "right", "tray"];
+    if (config && config.bar && config.bar.layout && typeof config.bar.layout === "object") {
+        var keys = Object.keys(config.bar.layout);
+        for (var i = 0; i < keys.length; i++) {
+            var k = keys[i];
+            if (Array.isArray(config.bar.layout[k]) && regions.indexOf(k) === -1) {
+                regions.push(k);
+            }
+        }
+    }
+    return regions;
+}
+
+function applyShellConfigMutation(shell, shellConfigFile, mutator) {
+    var mutated = false;
+    if (shell && typeof shell.mutateShellConfig === "function") {
+        // Omarchy 4.0.3+ answers false for third-party plugins and skips the
+        // write; the file branch below is what persists on a scoped host.
+        var res = shell.mutateShellConfig(mutator);
+        if (res === true) {
+            mutated = true;
+        } else if (res === false) {
+            console.warn("dock: shell declined the config write, editing shell.json directly");
+        }
+    }
+    if (!mutated && shellConfigFile && typeof shellConfigFile.text === "function" && typeof shellConfigFile.setText === "function") {
+        try {
+            var raw = shellConfigFile.text();
+            if (raw) {
+                var config = JSON.parse(raw);
+                mutator(config);
+                shellConfigFile.setText(JSON.stringify(config, null, 2) + "\n");
+            }
+        } catch(e) {
+            console.warn("dock: could not write shell.json directly:", e);
+        }
+    }
+}
+
 function switchDockWidgetInBar(shell, newWidgetId, prevWidgetIds, savedPositions, shellConfigFile) {
     if (!savedPositions) savedPositions = {};
     if (!Array.isArray(prevWidgetIds)) prevWidgetIds = [];
-
-    var defaultRegions = {
-        "omarchy.menu": "left",
-        "omarchy.clock": "center",
-        "omarchy.weather": "center",
-        "omarchy.system-update": "center",
-        "omarchy.indicators": "center",
-        "omarchy.audio": "right",
-        "omarchy.microphone": "right",
-        "omarchy.media": "right",
-        "omarchy.bluetooth": "right",
-        "omarchy.network": "right",
-        "omarchy.power": "right",
-        "omarchy.monitor": "right",
-        "omarchy.agents": "right",
-        "omarchy.tailscale": "right",
-        "omarchy.keyboard-layout": "right",
-        "omarchy.clipboard": "right",
-        "omarchy.emojis": "right",
-        "omarchy.reminders": "right",
-        "omarchy.tray": "right",
-        "omarchy.dropbox": "right",
-        "omarchy.speedtest": "right",
-        "omarchy.disk-speedtest": "right",
-        "omarchy.wifiqr": "right"
-    };
-
-    var canonicalSectionOrders = {
-        "left": [
-            "omarchy.menu",
-            "omarchy.workspaces"
-        ],
-        "center": [
-            "omarchy.indicators",
-            "rosakodu.dock",
-            "omarchy.system-update",
-            "omarchy.clock",
-            "omarchy.weather"
-        ],
-        "right": [
-            "omarchy.agents",
-            "omarchy.tray",
-            "glafeara.languages",
-            "omarchy.keyboard-layout",
-            "omarchy.microphone",
-            "silvaio.gamemode",
-            "lgse.sandman",
-            "omarchy.network",
-            "omarchy.bluetooth",
-            "omarchy.monitor",
-            "omarchy.power",
-            "omarchy.audio",
-            "omarchy.media",
-            "omarchy.tailscale",
-            "omarchy.dropbox"
-        ]
-    };
 
     var mutator = function(config) {
         if (!config) config = {};
         if (!config.bar) config.bar = {};
         if (!config.bar.layout) config.bar.layout = {};
-        var regions = ["left", "center", "right"];
+        var regions = getLayoutRegions(config);
         for (var r = 0; r < regions.length; r++) {
             if (!Array.isArray(config.bar.layout[regions[r]])) {
-                config.bar.layout[regions[r]] = [];
+                if (regions[r] === "left" || regions[r] === "center" || regions[r] === "right") {
+                    config.bar.layout[regions[r]] = [];
+                }
             }
         }
 
@@ -78,22 +133,27 @@ function switchDockWidgetInBar(shell, newWidgetId, prevWidgetIds, savedPositions
             if (!prevId || prevId === "omarchy.apps" || prevId === newWidgetId) continue;
 
             var savedInfo = savedPositions[prevId];
-            var defReg = defaultRegions[prevId] || "right";
+            var defReg = DEFAULT_REGIONS[prevId] || "right";
             var targetRegion = (savedInfo && savedInfo.region) ? savedInfo.region : defReg;
             var targetEntry = (savedInfo && savedInfo.entry) ? savedInfo.entry : { id: prevId };
             var fullSectionOrder = (savedInfo && Array.isArray(savedInfo.fullSectionOrder) && savedInfo.fullSectionOrder.length > 0)
                 ? savedInfo.fullSectionOrder
-                : (canonicalSectionOrders[targetRegion] || []);
+                : (CANONICAL_SECTION_ORDERS[targetRegion] || []);
 
-            // Remove if already in layout anywhere
+            // Remove if already in layout anywhere (across all bar sections including centerBegin/centerEnd)
             for (var r1 = 0; r1 < regions.length; r1++) {
                 var list1 = config.bar.layout[regions[r1]];
+                if (!Array.isArray(list1)) continue;
                 for (var i1 = list1.length - 1; i1 >= 0; i1--) {
                     var id1 = (typeof list1[i1] === "string") ? list1[i1] : (list1[i1] && list1[i1].id);
                     if (id1 === prevId) {
                         list1.splice(i1, 1);
                     }
                 }
+            }
+
+            if (!Array.isArray(config.bar.layout[targetRegion])) {
+                config.bar.layout[targetRegion] = [];
             }
 
             // Insert into targetRegion
@@ -155,6 +215,7 @@ function switchDockWidgetInBar(shell, newWidgetId, prevWidgetIds, savedPositions
             for (var r2 = 0; r2 < regions.length; r2++) {
                 var regionName = regions[r2];
                 var list2 = config.bar.layout[regionName];
+                if (!Array.isArray(list2)) continue;
                 for (var i2 = list2.length - 1; i2 >= 0; i2--) {
                     var entry2 = list2[i2];
                     var id2 = (typeof entry2 === "string") ? entry2 : (entry2 && entry2.id);
@@ -191,24 +252,7 @@ function switchDockWidgetInBar(shell, newWidgetId, prevWidgetIds, savedPositions
         }
     };
 
-    if (shell && typeof shell.mutateShellConfig === "function") {
-        // Omarchy 4.0.3 answers false for third-party plugins and skips the
-        // write; the file branch below is what persists on a scoped host.
-        if (shell.mutateShellConfig(mutator) === false)
-            console.warn("dock: shell declined the config write, editing shell.json directly");
-    }
-    if (shellConfigFile && typeof shellConfigFile.text === "function" && typeof shellConfigFile.setText === "function") {
-        try {
-            var raw = shellConfigFile.text();
-            if (raw) {
-                var config = JSON.parse(raw);
-                mutator(config);
-                shellConfigFile.setText(JSON.stringify(config, null, 2) + "\n");
-            }
-        } catch(e) {
-            console.warn("dock: could not write shell.json directly:", e);
-        }
-    }
+    applyShellConfigMutation(shell, shellConfigFile, mutator);
 
     return savedPositions;
 }
@@ -218,7 +262,7 @@ function removeWidgetFromBar(shell, widgetId, savedPositions, shellConfigFile) {
     
     var mutator = function(config) {
         if (!config || !config.bar || !config.bar.layout) return;
-        var regions = ["left", "center", "right"];
+        var regions = getLayoutRegions(config);
         for (var r = 0; r < regions.length; r++) {
             var regionName = regions[r];
             var list = config.bar.layout[regionName];
@@ -273,24 +317,7 @@ function removeWidgetFromBar(shell, widgetId, savedPositions, shellConfigFile) {
         }
     };
 
-    if (shell && typeof shell.mutateShellConfig === "function") {
-        // Omarchy 4.0.3 answers false for third-party plugins and skips the
-        // write; the file branch below is what persists on a scoped host.
-        if (shell.mutateShellConfig(mutator) === false)
-            console.warn("dock: shell declined the config write, editing shell.json directly");
-    }
-    if (shellConfigFile && typeof shellConfigFile.text === "function" && typeof shellConfigFile.setText === "function") {
-        try {
-            var raw = shellConfigFile.text();
-            if (raw) {
-                var config = JSON.parse(raw);
-                mutator(config);
-                shellConfigFile.setText(JSON.stringify(config, null, 2) + "\n");
-            }
-        } catch(e) {
-            console.warn("dock: could not write shell.json directly:", e);
-        }
-    }
+    applyShellConfigMutation(shell, shellConfigFile, mutator);
     return savedPositions;
 }
 
@@ -298,70 +325,13 @@ function returnWidgetToBar(shell, widgetId, savedPositions, defaultRegion, shell
     if (!defaultRegion) defaultRegion = "right";
     if (!savedPositions) savedPositions = {};
 
-    var defaultRegions = {
-        "omarchy.menu": "left",
-        "omarchy.clock": "center",
-        "omarchy.weather": "center",
-        "omarchy.system-update": "center",
-        "omarchy.indicators": "center",
-        "omarchy.audio": "right",
-        "omarchy.microphone": "right",
-        "omarchy.media": "right",
-        "omarchy.bluetooth": "right",
-        "omarchy.network": "right",
-        "omarchy.power": "right",
-        "omarchy.monitor": "right",
-        "omarchy.agents": "right",
-        "omarchy.tailscale": "right",
-        "omarchy.keyboard-layout": "right",
-        "omarchy.clipboard": "right",
-        "omarchy.emojis": "right",
-        "omarchy.reminders": "right",
-        "omarchy.tray": "right",
-        "omarchy.dropbox": "right",
-        "omarchy.speedtest": "right",
-        "omarchy.disk-speedtest": "right",
-        "omarchy.wifiqr": "right"
-    };
-
-    var canonicalSectionOrders = {
-        "left": [
-            "omarchy.menu",
-            "omarchy.workspaces"
-        ],
-        "center": [
-            "omarchy.indicators",
-            "rosakodu.dock",
-            "omarchy.system-update",
-            "omarchy.clock",
-            "omarchy.weather"
-        ],
-        "right": [
-            "omarchy.agents",
-            "omarchy.tray",
-            "glafeara.languages",
-            "omarchy.keyboard-layout",
-            "omarchy.microphone",
-            "silvaio.gamemode",
-            "lgse.sandman",
-            "omarchy.network",
-            "omarchy.bluetooth",
-            "omarchy.monitor",
-            "omarchy.power",
-            "omarchy.audio",
-            "omarchy.media",
-            "omarchy.tailscale",
-            "omarchy.dropbox"
-        ]
-    };
-
     var savedInfo = savedPositions[widgetId];
-    var targetRegion = (savedInfo && savedInfo.region) ? savedInfo.region : (defaultRegions[widgetId] || defaultRegion);
+    var targetRegion = (savedInfo && savedInfo.region) ? savedInfo.region : (DEFAULT_REGIONS[widgetId] || defaultRegion);
     var targetIndex = (savedInfo && savedInfo.index !== undefined) ? savedInfo.index : 999;
     var targetEntry = (savedInfo && savedInfo.entry) ? savedInfo.entry : { id: widgetId };
     var fullSectionOrder = (savedInfo && Array.isArray(savedInfo.fullSectionOrder) && savedInfo.fullSectionOrder.length > 0)
         ? savedInfo.fullSectionOrder
-        : (canonicalSectionOrders[targetRegion] || []);
+        : (CANONICAL_SECTION_ORDERS[targetRegion] || []);
     var nBeforeList = (savedInfo && Array.isArray(savedInfo.neighborsBefore))
         ? savedInfo.neighborsBefore
         : (savedInfo && savedInfo.neighborBefore ? [savedInfo.neighborBefore] : []);
@@ -375,7 +345,7 @@ function returnWidgetToBar(shell, widgetId, savedPositions, defaultRegion, shell
         if (!config.bar.layout) config.bar.layout = {};
         if (!Array.isArray(config.bar.layout[targetRegion])) config.bar.layout[targetRegion] = [];
 
-        var regions = ["left", "center", "right"];
+        var regions = getLayoutRegions(config);
 
         // 1. Remove if already anywhere in layout so we can re-place it with 100% precision
         for (var r = 0; r < regions.length; r++) {
@@ -472,24 +442,7 @@ function returnWidgetToBar(shell, widgetId, savedPositions, defaultRegion, shell
         }
     };
 
-    if (shell && typeof shell.mutateShellConfig === "function") {
-        // Omarchy 4.0.3 answers false for third-party plugins and skips the
-        // write; the file branch below is what persists on a scoped host.
-        if (shell.mutateShellConfig(mutator) === false)
-            console.warn("dock: shell declined the config write, editing shell.json directly");
-    }
-    if (shellConfigFile && typeof shellConfigFile.text === "function" && typeof shellConfigFile.setText === "function") {
-        try {
-            var raw = shellConfigFile.text();
-            if (raw) {
-                var config = JSON.parse(raw);
-                mutator(config);
-                shellConfigFile.setText(JSON.stringify(config, null, 2) + "\n");
-            }
-        } catch(e) {
-            console.warn("dock: could not write shell.json directly:", e);
-        }
-    }
+    applyShellConfigMutation(shell, shellConfigFile, mutator);
 
     delete savedPositions[widgetId];
     return savedPositions;

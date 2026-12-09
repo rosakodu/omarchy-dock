@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "DockModel.js" as DockModel
 import "DockScroll.js" as DockScroll
@@ -243,9 +244,9 @@ Item {
         width: root.slotSize - 6
         height: root.slotSize - 6
         radius: root.systemRounding
-        color: Qt.rgba(Color.accent.r, Color.accent.g, Color.accent.b, 0.22)
+        color: Qt.rgba(Commons.Color.accent.r, Commons.Color.accent.g, Commons.Color.accent.b, 0.22)
         border.width: root.systemBorderSize
-        border.color: Color.accent
+        border.color: Commons.Color.accent
         visible: opacity > 0
         opacity: root.isMergeTarget ? 1.0 : 0.0
         scale: root.isMergeTarget ? 1.04 : 0.92
@@ -378,7 +379,7 @@ Item {
             text: (root.itemData && root.itemData.icon) ? root.itemData.icon : ""
             fontFamily: Style.font.family
             fontSize: Math.round(20 * root.iconBaseSize / 24)
-            color: Color.accent
+            color: Commons.Color.accent
         }
 
         // Folder Mini-Grid (Shown when icon is "grid", "folder", "󰕰" or not set)
@@ -530,8 +531,8 @@ Item {
             fontFamily: Style.font.family
             fontSize: 11
             color: (root.itemData && root.itemData.isPinned)
-                ? Color.accent
-                : (pinBadgeMouse.containsMouse ? Color.accent : Color.composed("popups.text", "popups.text-alpha", Color.text, 0.45))
+                ? Commons.Color.accent
+                : (pinBadgeMouse.containsMouse ? Commons.Color.accent : Commons.Color.composed("popups.text", "popups.text-alpha", Commons.Color.text, 0.45))
 
             scale: pinBadgeMouse.containsMouse ? 1.35 : 1.0
             Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
@@ -574,7 +575,7 @@ Item {
             text: "-"
             fontFamily: Style.font.family
             fontSize: 16
-            color: dissolveBadgeMouse.containsMouse ? Color.accent : Color.composed("popups.text", "popups.text-alpha", Color.text, 0.85)
+            color: dissolveBadgeMouse.containsMouse ? Commons.Color.accent : Commons.Color.composed("popups.text", "popups.text-alpha", Commons.Color.text, 0.85)
 
             scale: dissolveBadgeMouse.containsMouse ? 1.25 : 1.0
             Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
@@ -630,7 +631,7 @@ Item {
         height: 2
         width: (root.itemData && root.itemData.isActive && !root.itemData.isMinimized) ? 10 : 4
         radius: 1
-        color: (root.itemData && root.itemData.isActive && !root.itemData.isMinimized) ? Color.accent : Color.composed("popups.text", "popups.text-alpha", Color.text, 0.6)
+        color: (root.itemData && root.itemData.isActive && !root.itemData.isMinimized) ? Commons.Color.accent : Commons.Color.composed("popups.text", "popups.text-alpha", Commons.Color.text, 0.6)
         antialiasing: true
         smooth: true
 
@@ -986,9 +987,9 @@ Item {
             width: windowListColumn.width + 12
             height: Math.min(windowListColumn.height + 12, 420)
             radius: root.systemRounding
-            color: Color.popups.background
+            color: Commons.Color.popups.background
             border.width: root.systemBorderSize
-            border.color: Color.composed("popups.border", "popups.border-alpha", Color.border, 0.45)
+            border.color: Commons.Color.composed("popups.border", "popups.border-alpha", Commons.Color.border, 0.45)
             clip: true
 
             WheelHandler {
@@ -1085,8 +1086,8 @@ Item {
                                 height: parent.height
                                 radius: Math.max(0, root.systemRounding - 4)
                                 color: windowRowMouse.containsMouse
-                                    ? Util.alpha(Color.accent, 0.22)
-                                    : (windowRow.isSelected ? Util.alpha(Color.accent, 0.12) : "transparent")
+                                    ? Util.alpha(Commons.Color.accent, 0.22)
+                                    : (windowRow.isSelected ? Util.alpha(Commons.Color.accent, 0.12) : "transparent")
                                 Behavior on color { ColorAnimation { duration: 120 } }
                             }
 
@@ -1099,8 +1100,8 @@ Item {
                                 height: 2.5
                                 radius: 1.25
                                 color: windowRow.isSelected
-                                    ? Color.accent
-                                    : Color.composed("popups.text", "popups.text-alpha", Color.text, windowRow.isOriginalApp ? 0.45 : 0.28)
+                                    ? Commons.Color.accent
+                                    : Commons.Color.composed("popups.text", "popups.text-alpha", Commons.Color.text, windowRow.isOriginalApp ? 0.45 : 0.28)
                                 antialiasing: true
                                 smooth: true
 
@@ -1116,8 +1117,8 @@ Item {
                                 text: windowRow.label
                                 elide: Text.ElideRight
                                 color: windowRow.isSelected
-                                    ? Color.accent
-                                    : (windowRowMouse.containsMouse ? Color.text : Color.composed("popups.text", "popups.text-alpha", Color.text, 0.9))
+                                    ? Commons.Color.accent
+                                    : (windowRowMouse.containsMouse ? Commons.Color.text : Commons.Color.composed("popups.text", "popups.text-alpha", Commons.Color.text, 0.9))
                                 font.family: Style.font.family
                                 font.pixelSize: 12
                                 font.weight: windowRow.isSelected ? Font.Medium : Font.Normal
@@ -1130,8 +1131,8 @@ Item {
                                 visible: windowRow.workspaceName !== ""
                                 text: windowRow.workspaceName
                                 color: windowRow.isSelected
-                                    ? Util.alpha(Color.accent, 0.85)
-                                    : Color.composed("popups.text", "popups.text-alpha", Color.text, 0.5)
+                                    ? Util.alpha(Commons.Color.accent, 0.85)
+                                    : Commons.Color.composed("popups.text", "popups.text-alpha", Commons.Color.text, 0.5)
                                 font.family: Style.font.family
                                 font.pixelSize: 11
                             }
