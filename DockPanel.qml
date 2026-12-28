@@ -1160,31 +1160,119 @@ Item {
         settingsFile.setText(jsonStr + "\n")
     }
 
-    function applySystemDockSuppression() {
-        var reg = root.pluginRegistry || (shell ? shell.pluginRegistry : null)
-        if (!reg) return
-        if (root.suppressSystemDock) {
-            var isEnabled = false
-            if (typeof reg.isEnabled === "function") {
-                isEnabled = reg.isEnabled("omarchy.dock")
-            } else if (reg.installedPlugins && reg.installedPlugins["omarchy.dock"]) {
-                isEnabled = reg.installedPlugins["omarchy.dock"].enabled === true
-            }
-            if (isEnabled) {
-                root.systemDockWasEnabled = true
-                if (typeof reg.setEnabled === "function") {
-                    reg.setEnabled("omarchy.dock", false)
-                } else if (shell && typeof shell.setPluginEnabled === "function") {
-                    shell.setPluginEnabled("omarchy.dock", false)
+    property color folderIconColor: Commons.Color.accent
+
+    function refreshFolderIconColor() {
+        if (!iconPaletteProc.running) iconPaletteProc.running = true
+    }
+
+    Process {
+        id: iconPaletteProc
+        running: true
+        command: [
+            "bash",
+            "-lc",
+            "colors=\"$HOME/.local/state/omarchy/current/theme/colors.toml\"; [ -r \"$colors\" ] || exit 0; { omarchy-theme-color --file \"$colors\" --all; omarchy-theme-color --file \"$colors\" --raw | sed 's/^/raw_/'; } | omarchy-theme-icon-palette"
+        ]
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: {
+                var lines = String(text || "").split(/\r?\n/)
+                for (var i = 0; i < lines.length; i++) {
+                    var parts = lines[i].split("\t")
+                    if (parts.length >= 2 && parts[0].trim() === "icon_main") {
+                        var hex = parts[1].trim()
+                        if (/^#[0-9a-fA-F]{6}$/.test(hex)) {
+                            root.folderIconColor = hex
+                        }
+                        return
+                    }
                 }
             }
-        } else if (root.systemDockWasEnabled) {
-            root.systemDockWasEnabled = false
-            if (typeof reg.setEnabled === "function") {
-                reg.setEnabled("omarchy.dock", true)
-            } else if (shell && typeof shell.setPluginEnabled === "function") {
-                shell.setPluginEnabled("omarchy.dock", true)
+        }
+    }
+
+    Connections {
+        target: Commons.Color
+        ignoreUnknownSignals: true
+        function onAccentChanged() { root.refreshFolderIconColor() }
+        function onBackgroundChanged() { root.refreshFolderIconColor() }
+    }
+
+    function setSystemDockEnabled(enabled) {
+        var target = enabled === true
+        var reg = root.pluginRegistry || (shell ? shell.pluginRegistry : null)
+        if (reg && typeof reg.setEnabled === "function") {
+            reg.setEnabled("omarchy.dock", target)
+            return
+        }
+        if (shell && typeof shell.setPluginEnabled === "function") {
+            shell.setPluginEnabled("omarchy.dock", target)
+            return
+        }
+        var arg = target ? "true" : "false"
+        if (typeof Util !== "undefined" && typeof Util.execArgv === "function") {
+            Util.execArgv(["omarchy-shell", "shell", "setPluginEnabled", "omarchy.dock", arg])
+        } else {
+            Util.execDetached("omarchy-shell shell setPluginEnabled omarchy.dock " + arg)
+        }
+    }
+
+    Process {
+        id: systemDockCheckProc
+        running: false
+        command: ["omarchy-shell", "shell", "listPlugins"]
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: {
+                try {
+                    var plugins = JSON.parse(text)
+                    if (!Array.isArray(plugins)) return
+                    var sysDock = null
+                    for (var i = 0; i < plugins.length; i++) {
+                        if (plugins[i] && plugins[i].id === "omarchy.dock") {
+                            sysDock = plugins[i]
+                            break
+                        }
+                    }
+                    if (!sysDock) return
+                    var isEnabled = sysDock.enabled === true
+                    if (root.suppressSystemDock && isEnabled) {
+                        root.systemDockWasEnabled = true
+                        root.setSystemDockEnabled(false)
+                    } else if (!root.suppressSystemDock && root.systemDockWasEnabled) {
+                        root.systemDockWasEnabled = false
+                        if (!isEnabled) root.setSystemDockEnabled(true)
+                    }
+                } catch(e) {}
             }
+        }
+    }
+
+    function applySystemDockSuppression() {
+        var reg = root.pluginRegistry || (shell ? shell.pluginRegistry : null)
+        if (reg && typeof reg.setEnabled === "function") {
+            if (root.suppressSystemDock) {
+                var isEnabled = false
+                if (typeof reg.isEnabled === "function") {
+                    isEnabled = reg.isEnabled("omarchy.dock")
+                } else if (reg.installedPlugins && reg.installedPlugins["omarchy.dock"]) {
+                    isEnabled = reg.installedPlugins["omarchy.dock"].enabled === true
+                }
+                if (isEnabled) {
+                    root.systemDockWasEnabled = true
+                    reg.setEnabled("omarchy.dock", false)
+                }
+            } else if (root.systemDockWasEnabled) {
+                root.systemDockWasEnabled = false
+                reg.setEnabled("omarchy.dock", true)
+            }
+            return
+        }
+        // Omarchy 4.5+ injects a read-only, self-scoped PluginRegistryApi;
+        // query and toggle omarchy.dock via the shell IPC CLI instead.
+        if (root.suppressSystemDock || root.systemDockWasEnabled) {
+            if (!systemDockCheckProc.running) systemDockCheckProc.running = true
         }
     }
 
@@ -2785,12 +2873,7 @@ Item {
 
     Component.onDestruction: {
         if (root.systemDockWasEnabled) {
-            var reg = root.pluginRegistry || (shell ? shell.pluginRegistry : null)
-            if (reg && typeof reg.setEnabled === "function") {
-                reg.setEnabled("omarchy.dock", true)
-            } else if (shell && typeof shell.setPluginEnabled === "function") {
-                shell.setPluginEnabled("omarchy.dock", true)
-            }
+            root.setSystemDockEnabled(true)
         }
     }
 
@@ -3423,6 +3506,7 @@ Item {
                         iconsReady: root.iconsReady
                         systemBorderSize: root.systemBorderSize
                         systemRounding: root.systemRounding
+                        folderIconColor: root.folderIconColor
                         isSelected: (!root.isMenuFromFolder && root.activeMenuItem && (root.activeMenuItem.appId === modelData.appId || root.activeMenuItem.id === modelData.id)) || (root.activeStackItem && (root.activeStackItem.id === modelData.id || root.activeStackItem.appId === modelData.appId))
                         isMergeTarget: (root.currentMergeTargetIndex === index)
 

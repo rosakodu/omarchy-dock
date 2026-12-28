@@ -23,6 +23,7 @@ Item {
     property real iconBaseSize: Math.round(24 * fontScale)
     property int systemBorderSize: Style.normalBorderWidth > 0 ? Style.normalBorderWidth : 2
     property int systemRounding: Style.cornerRadius >= 0 ? Style.cornerRadius : 12
+    property color folderIconColor: Commons.Color.accent
     property bool isSelected: false
     property bool isMergeTarget: false
     property bool isEditMode: false
@@ -379,7 +380,8 @@ Item {
             text: (root.itemData && root.itemData.icon) ? root.itemData.icon : ""
             fontFamily: Style.font.family
             fontSize: Math.round(20 * root.iconBaseSize / 24)
-            color: Commons.Color.accent
+            color: root.folderIconColor
+            Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
         }
 
         // Folder Mini-Grid (Shown when icon is "grid", "folder", "󰕰" or not set)
